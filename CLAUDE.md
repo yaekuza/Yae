@@ -123,6 +123,18 @@ Yae has said to publish.
     and **italic** (`ital,opsz,wght@0,16,400;1,16,400`), costing **22.5KB + 24.3KB** of latin
     subset on the same Google request. The italic is the site's only italic and is used in
     exactly one place: the contact email address.
+- **The hero mark is spaced by ink, not by advance** (2026-11-25). The logo stands in for
+  the O in SIMOES and was sized to exactly one Space Mono cell, `0.612em` with `margin: 0`.
+  That was right about the advance and wrong about the bearings: **a full-bleed image has no
+  side bearings and every letter has them**, so the mark's ink filled the whole cell where a
+  letter's fills about 83% of it. Measured in the TTF, it left **22 units of air against the
+  M and 82 against the E** when a normal letter gap in this face is **104.5** - jammed one
+  side, loose the other, and Yae spotted it. The fix is `margin: 0 0.0225em 0 0.0825em`,
+  which is the missing bearing on each side (104.5 less the M's own 22, less the E's 82), so
+  both ink gaps land on 104.5. **Re-derive those two numbers if the mark's size or either
+  neighbouring letter ever changes**; `bearings.py` in the scratchpad does it from the font.
+  Vertical centring is separate and was already right: `vertical-align: 0.044em` puts the
+  mark's centre on the cap band's at `0.044 + 0.612/2 = 0.350`.
 - **Don't touch** the footer or the `JORGE SIMOES` hero name on the home page without being
   asked. **Open, raised 2026-11-17 while changing its typeface, not done:** `.hero-name` is
   `color: var(--theme-color)` — eleven characters at up to 138px, which is the largest accent
@@ -196,6 +208,22 @@ Yae has said to publish.
   is the most-copied effect in this genre right now), their awards grid (he has none — a junior
   portfolio inventing proof is the worst possible move), and their habit of baking body copy
   into SVG, which would undo his own SEO work.
+- **No separator glyphs in visible copy** (2026-11-25: "remove visible obvious ai design...
+  any - or . in between letters or emojis"). The middot went from the two about spec rows
+  and all four project credits; they are commas. The `↗` (`&#8599;`) came off VISIT/SOURCE
+  and the external contact links: it is generic link chrome, and **U+2197 has an emoji
+  presentation variant**, so on some platforms a monochrome UI was rendering a colour emoji.
+  Removing it left two dead `gap: 6px` flex gaps behind, now gone as well.
+  **Still there and not done, because it is his copy to cut:** `/` does the same job in
+  **14 places** on the projects page (`NEXT.JS / REACT / JAVASCRIPT`, `GROUP PROJECT / 3
+  DEVS`, `LIVE / V1.2.0`). It is the same pattern as the middot, just commoner. Three of
+  them are not plain lists (`FRONT-END DEVELOPER / COACH APP` and the two `STATUS` rows mean
+  "x, then y"), and **`homeWork` parses `STATUS` with `.split(' / ')[0]`**, so that row's
+  format is load bearing. Raised 2026-11-25; ask before rewriting them.
+- **Meta descriptions are visible copy.** All three in `index.html` carried an em dash and
+  called him a `creative developer`, which contradicted `.about-role`, the bio and three of
+  the four credits. They are the text Google and every social card show, so the copy rules
+  apply to them exactly as they do on the page. Fixed 2026-11-25.
 - **No em dashes in visible copy** (2026-11-16: "i dont want that inclueded"). They were in
   the contact lead, the home HOW paragraph and the about bio; all three now use a full stop
   or a colon. It is one of the loudest machine-written tells, so this is a copy rule, not a
