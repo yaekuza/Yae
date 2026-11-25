@@ -868,41 +868,46 @@ function ContactView({ phase }) {
 }
 
 function AboutView({ phase }) {
+  // Two elements, not one string: the name is set as two stacked lines and the
+  // accent sweep is drawn on the second one alone, so it has to be its own box.
+  const [firstName, lastName] = aboutProfile.name.split(' ')
+
   return (
     <section className={`view-layer about-view page-phase-${phase}`} id="about">
       <SectionHeader phase={phase} title="ABOUT" extraClassName="about-list-header" />
 
       <div className="about-body">
-        <div className="about-identity">
-          <h2 className="about-name">
-            <span>{aboutProfile.name}</span>
-          </h2>
-          <p className="about-role">{aboutProfile.role}</p>
-        </div>
+        <h2 className="about-name">
+          <span className="about-name-word">{firstName}</span>
+          <span className="about-name-word is-last">{lastName}</span>
+        </h2>
+
+        {/* A sibling of the name rather than a caption under it: grid baseline
+            alignment drops it onto the first line's baseline, out in the slack
+            the short word leaves. DOM order stays name then role. */}
+        <p className="about-role">{aboutProfile.role}</p>
 
         <p className="about-lead">{aboutProfile.text}</p>
 
-        <aside className="about-aside">
-          <dl className="about-facts">
-            {aboutFacts.map(([label, value]) => (
-              <div className="about-fact" key={label}>
-                <dt className="about-fact-label">{label}</dt>
-                <dd className="about-fact-value">{value}</dd>
-              </div>
-            ))}
-          </dl>
+        <dl className="about-facts">
+          {aboutFacts.map(([label, value]) => (
+            <div className="about-fact" key={label}>
+              <dt className="about-fact-label">{label}</dt>
+              <dd className="about-fact-value">{value}</dd>
+            </div>
+          ))}
+        </dl>
 
-          <div className="about-now">
-            <span className="about-now-label">Now</span>
-            <ul className="about-now-list">
-              {aboutNow.map((item) => (
-                <li className="about-now-item" key={item}>
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </aside>
+        <div className="about-now">
+          <span className="about-now-label">Now</span>
+          <ul className="about-now-list">
+            {aboutNow.map((item) => (
+              <li className="about-now-item" key={item}>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   )
