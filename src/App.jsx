@@ -37,8 +37,8 @@ const aboutProfile = {
     'I am 18, born in Portugal. I would rather ship one page that survives being used than five that only look finished. Away from the screen I take photographs, and the ones on the contact page are mine.',
 }
 const aboutFacts = [
-  ['STACK', 'React · Next.js · TypeScript · React Native'],
-  ['LANGUAGES', 'Portuguese · English · Dutch'],
+  ['STACK', 'React, Next.js, TypeScript, React Native'],
+  ['LANGUAGES', 'Portuguese, English, Dutch'],
   ['BASED', 'Rotterdam, NL'],
 ]
 const aboutNow = [
@@ -53,7 +53,7 @@ const projects = [
     summary:
       'A typing trainer built around fast restarts, real word tests, and modes that keep practice from feeling like a drill.',
     language: 'NEXT.JS',
-    credit: 'FULLSTACK \u00b7 SOLO',
+    credit: 'FULLSTACK, SOLO',
     href: 'https://yaetype.jorgesimoes.com',
     image: yaetypeShot,
     overview:
@@ -72,7 +72,7 @@ const projects = [
     summary:
       'A music archive where artists, charts and news sit in one browsable catalogue, built around smooth scroll and a cursor that reacts to the page.',
     language: 'NEXT.JS',
-    credit: 'FRONT-END \u00b7 TEAM OF 3',
+    credit: 'FRONT-END, TEAM OF 3',
     href: 'https://melograph.vercel.app',
     image: melographShot,
     overview:
@@ -91,7 +91,7 @@ const projects = [
     summary:
       'A browser DAW where you build a beat in the timeline, publish it, and get feedback back from other producers.',
     language: 'SOLID.JS',
-    credit: 'FRONT-END \u00b7 TEAM OF 3',
+    credit: 'FRONT-END, TEAM OF 3',
     href: 'https://github.com/Gaspaco/MeloStudio',
     image: melostudioShot,
     overview:
@@ -110,7 +110,7 @@ const projects = [
     summary:
       'A health app that pairs people with a coach, where the coach writes the training and nutrition plans and the client follows them day to day.',
     language: 'REACT NATIVE',
-    credit: 'FRONT-END \u00b7 COACH SIDE',
+    credit: 'FRONT-END, COACH SIDE',
     href: 'https://health-app-xi-five.vercel.app',
     image: ariaShot,
     overview:
@@ -383,7 +383,6 @@ const HomeWorkIndex = memo(function HomeWorkIndex({ onNavigate }) {
                 rel="noreferrer"
               >
                 {entry.status === 'LIVE' ? 'VISIT' : 'SOURCE'}
-                <span aria-hidden="true">&#8599;</span>
               </a>
             </div>
           </div>
@@ -860,7 +859,6 @@ function ContactView({ phase }) {
                 : { download: channel.filename })}
             >
               {channel.label}
-              {channel.external ? <span aria-hidden="true">&#8599;</span> : null}
             </a>
           ))}
         </div>
