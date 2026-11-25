@@ -133,15 +133,25 @@
 }
 
 .hero-name img {
-  /* One Space Mono advance exactly (612/1000 em), with no margin, so the mark
-     sits on the same cell rhythm as the letters either side of it. The 0.044em
-     lift centres it in the 0.700em cap band. */
+  /* Spaced by ink, not by advance. Sizing the mark to exactly one Space Mono
+     cell (which is what it was) looked right on paper and wrong on screen: a
+     full-bleed image has no side bearings, but every letter does, so the
+     mark's ink filled the whole cell where a letter's fills about 83% of it.
+     Measured in the TTF, that left 22 units of air against the M and 82
+     against the E, against a normal letter gap of 104.5 -- jammed one side,
+     loose the other, which is exactly what it looked like.
+     The margins below are the bearings the mark is missing: 104.5 minus the
+     M's own 22 on the left, minus the E's 82 on the right. Both ink gaps come
+     out at 104.5, the font's own mean, and sit between the real S|I (114) and
+     I|M (94) either side of them. Changing the mark's size or either
+     neighbouring letter means re-deriving these two numbers. */
   width: 0.612em;
   height: 0.612em;
   display: inline-block;
   object-fit: contain;
+  /* Centres the mark in the 0.700em cap band: 0.044 + 0.612/2 = 0.350. */
   vertical-align: 0.044em;
-  margin: 0;
+  margin: 0 0.0225em 0 0.0825em;
   transform-origin: center;
   animation: hero-logo-turn 4s infinite;
   will-change: transform;
