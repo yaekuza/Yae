@@ -240,15 +240,46 @@ Yae has said to publish.
 
 ## The about page
 
-Reviewed and reworked 2026-11-16. Its failure mode is **saying the same four facts three
-times in three different formats**, because the right column looks empty otherwise. Watch
-for that specifically.
+Content reviewed 2026-11-16, **layout rebuilt 2026-11-25** when Yae asked for "a cooler
+design". Its failure mode is **saying the same four facts three times in three different
+formats**, because the right column looks empty otherwise. Watch for that specifically.
 
+- **The name is the layout, not a headline** (2026-11-25). What it replaced: a big name, a
+  role caption under it, then a 7fr/5fr split with the bio left and a spec sheet right,
+  both columns starting on the same y and both getting a hairline at the same height. Every
+  block in reading order, on a grid line. That is the textbook about page and the exact
+  shape section 3 warns about; good copy does not fix it.
+  Now `JORGE` and `SIMOES` are two stacked lines at `clamp(48px, 11.4vw, 184px)` /
+  `line-height: 0.82`, and the other four blocks hang off them. **The chosen direction was
+  "name becomes the layout"**, picked over a staggered spread and a full-page datasheet.
+  He also said **no photograph of him**, asked directly, so stop raising it.
+  - **The role sits on the first line's baseline**, out in the slack `JORGE` leaves, not in
+    a caption slot under the name. It is a sibling grid item in column 2 with
+    `align-self: baseline` on both it and `.about-name`, so **the browser finds that
+    baseline and nothing has to compute it**. DOM order is still name then role, so the
+    heading reads correctly. If a browser ever synthesises that baseline from the border box
+    instead, the label lands near the top of the name block, which still reads deliberately.
+  - **`.about-facts` is pushed `clamp(52px, 13vh, 168px)` down its column.** That margin is
+    the single thing keeping the two halves off a shared top edge. Don't "tidy" it to zero.
+  - **Column 1 is `minmax(0, auto)` and sized by the name.** `SIMOES` is **3.468em** in
+    Space Grotesk 700 at `-0.02em`, so 638px at the 184px cap; column 2 never drops below
+    382px down to the 901px breakpoint. Re-measure if the size or tracking changes, because
+    `.about-view` is `overflow-x: hidden` and the words are `nowrap`, so an overflow is
+    silently clipped rather than scrollable.
+  - **`.about-now` enters from above** (`contact-block-in`). It is the bottom-most child of
+    a scroll container and a downward entry there extends the scroll range and flashes a
+    scrollbar. Same rule as contact.
+  - **The spec sheet has no hairlines any more.** Three bordered rows in a narrow column is
+    a card. Labels are right-aligned, values left, and the gap between them is the spine.
+  - **The Now list has no dash in front of each item.** It was an `8x1px` `::before`, a
+    bullet in all but name, and it went with the site's other separator glyphs.
 - **The name is the brightest thing on the page.** `#f4f4f4` at weight 700. It was `#a8a8a8`
   while `.about-lead` sat at 0.92 white, so the body paragraph was literally brighter than
   the headline it sat under — size was doing all the hierarchy work on its own. The lead is
   0.86 now so it doesn't compete. The accent line that sweeps the name ends at `opacity: 0`
-  (checked) — it's a sweep, not a permanent strikethrough. Leave it that way.
+  (checked) — it's a sweep, not a permanent strikethrough. Leave it that way. It is drawn on
+  **`SIMOES` alone** now, at exactly that word's width, which is why `.about-name` is a grid
+  with `justify-items: start`.
 - **The role label is `Front-end developer`.** It said `Software Developer`, which contradicted
   the bio, three of the four project credits, and the job he's looking for. Don't soften it
   back to something broader; vague is worse than narrow here.
@@ -282,8 +313,8 @@ for that specifically.
   open recommendation from earlier that day: his photographs carry a page now, so the visitor
   needs to be told they are his. It deliberately does **not** count them — same rule as the
   project copy, a sentence that counts something breaks when the data changes.
-- **Open recommendation, not done:** there is still no photo of *him* on the one page that is
-  about him. Raised 2026-11-16; it's his call because it's his face.
+- **Closed:** whether to put a photo of *him* on the page. Raised 2026-11-16, **asked and
+  declined 2026-11-25**. Don't raise it again unless he brings it up.
 - **The GitHub / LinkedIn / CV icon row is gone** (deleted 2026-11-16 with `src/AboutLinks.jsx`,
   `.about-foot` and `.about-link*`). Three reasons, any one of them enough: the contact page
   carries all of those links plus both CVs and the email, and the home footer carries two of
