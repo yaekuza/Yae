@@ -253,15 +253,6 @@
   animation: home-meta-in 1200ms cubic-bezier(0.16, 1, 0.3, 1) 520ms forwards;
 }
 
-.home-hero-meta-item.is-top-left {
-  top: 0;
-  left: 0;
-}
-
-.home-hero-meta-item.is-top-right {
-  top: 0;
-  right: 0;
-}
 
 .home-hero-meta-item.is-bottom-left {
   bottom: 0;

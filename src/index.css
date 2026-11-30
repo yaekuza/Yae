@@ -1,8 +1,6 @@
 :root {
   --bg: #000000;
   --ink: #ffffff;
-  --muted: #777777;
-  --accent: #5517ff;
   /* Every face here is served from Google Fonts in index.html, so the site
      renders the same on a machine that has none of them installed. The
      fallbacks are system faces only -- no licensed, locally-installed names. */
