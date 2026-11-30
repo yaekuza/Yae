@@ -10,6 +10,11 @@ import { cvHref, cvHrefNL, links } from './links'
 import blueLogo from './assets/bluelogo.png'
 import orangeLogo from './assets/orangelogo.png'
 import pinkLogo from './assets/pinklogo.png'
+import bowlShot from './assets/bowl.avif'
+import towerShot from './assets/tower.avif'
+import shoreShot from './assets/shore.avif'
+import blockShot from './assets/block.avif'
+import cloudmoonShot from './assets/cloudmoon.avif'
 import darkpoolShot from './assets/darkpool.avif'
 import stepsShot from './assets/steps.avif'
 
@@ -34,8 +39,38 @@ const aboutProfile = {
   name: 'JORGE SIMOES',
   role: 'Front-end developer',
   text:
-    'I am 18, born in Portugal. I would rather ship one page that survives being used than five that only look finished. Away from the screen I take photographs, and the ones on the contact page are mine.',
+    'I am 18, born in Portugal. I started building for the web because I wanted the things I had in my head to exist, and most of what I know since has come from shipping them badly first. I would rather put out one page that survives being used than five that only look finished.',
+  // Earns the photographs being on the page at all. It replaces the old line
+  // about the contact page, which was true when contact was the only place
+  // they appeared.
+  photoNote:
+    'The photographs are mine. Nearly all of them are taken at night, which is when buildings and weather are worth stopping for.',
 }
+
+// Yae's own photographs, converted from the originals in src/assets2 at 1400px.
+// Night, structure and sky: the five that hold together as one body of work.
+const aboutPhotos = [
+  {
+    src: bowlShot,
+    alt: 'A sunken concrete basin lit from above, two figures standing at its rim.',
+  },
+  {
+    src: towerShot,
+    alt: 'A dark glass tower at night above a lit street.',
+  },
+  {
+    src: shoreShot,
+    alt: 'A shoreline after dark, a city strung in lights along the far horizon.',
+  },
+  {
+    src: blockShot,
+    alt: 'An apartment block under heavy night cloud, lit by a single street lamp.',
+  },
+  {
+    src: cloudmoonShot,
+    alt: 'The moon breaking through thick cloud.',
+  },
+]
 const aboutFacts = [
   ['STACK', 'React, Next.js, TypeScript, React Native'],
   ['LANGUAGES', 'Portuguese, English, Dutch'],
@@ -867,6 +902,132 @@ function ContactView({ phase }) {
   )
 }
 
+/* The photographs drift against each other as the page scrolls and the whole
+   column leans away from the cursor. Both are driven here rather than in CSS
+   because gsap is already in the bundle and quickTo gives the smoothing for
+   free; ScrollTrigger would have done the scroll half too, but it is a 113KB
+   plugin for what is nine lines of arithmetic.
+
+   Parallax is a function of scroll PROGRESS, not of scrollTop or of any
+   measured position. That matters: progress is 0..1 whatever the page height,
+   so each figure's travel is bounded by its own --drift and can never run out
+   of its column, and nothing has to be re-measured on resize or read back
+   from an element gsap is currently transforming. */
+function AboutGallery({ photos }) {
+  const wrapRef = useRef(null)
+
+  useEffect(() => {
+    const wrap = wrapRef.current
+
+    if (!wrap) {
+      return undefined
+    }
+
+    const scroller = wrap.closest('.about-view')
+
+    if (!scroller) {
+      return undefined
+    }
+
+    const figures = Array.from(wrap.querySelectorAll('.about-photo'))
+
+    // Reveal is opacity only. gsap owns these elements' transforms below, so a
+    // CSS entry animation that also moved them would fight it every frame.
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in')
+            reveal.unobserve(entry.target)
+          }
+        })
+      },
+      { root: scroller, rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+    )
+
+    figures.forEach((figure) => reveal.observe(figure))
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return () => reveal.disconnect()
+    }
+
+    // The composition lives in the stylesheet, including how far each figure
+    // travels, so this reads it rather than keeping a second copy.
+    const drift = figures.map(
+      (figure) => parseFloat(getComputedStyle(figure).getPropertyValue('--drift')) || 0,
+    )
+    const moveY = figures.map((figure) =>
+      gsap.quickTo(figure, 'y', { duration: 0.5, ease: 'power2.out' }),
+    )
+
+    let frame = null
+
+    const apply = () => {
+      frame = null
+      const range = scroller.scrollHeight - scroller.clientHeight
+      const progress = range > 0 ? scroller.scrollTop / range : 0
+      figures.forEach((figure, i) => moveY[i]((progress - 0.5) * drift[i]))
+    }
+
+    const onScroll = () => {
+      if (frame === null) {
+        frame = window.requestAnimationFrame(apply)
+      }
+    }
+
+    apply()
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+
+    // Pointer lean, mouse only. pointermove fires for touch as well, and a
+    // gallery that jumps under a finger is worse than one that sits still.
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)')
+    let onMove = null
+    let leanX = null
+    let leanY = null
+
+    if (fine.matches) {
+      leanX = gsap.quickTo(wrap, 'x', { duration: 1.1, ease: 'power3.out' })
+      leanY = gsap.quickTo(wrap, 'y', { duration: 1.1, ease: 'power3.out' })
+
+      onMove = (event) => {
+        const w = window.innerWidth || 1
+        const h = window.innerHeight || 1
+        leanX(((event.clientX / w) * 2 - 1) * -16)
+        leanY(((event.clientY / h) * 2 - 1) * -9)
+      }
+
+      window.addEventListener('pointermove', onMove, { passive: true })
+    }
+
+    return () => {
+      reveal.disconnect()
+
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame)
+      }
+
+      scroller.removeEventListener('scroll', onScroll)
+
+      if (onMove) {
+        window.removeEventListener('pointermove', onMove)
+      }
+
+      figures.forEach((figure) => gsap.killTweensOf(figure))
+      gsap.killTweensOf(wrap)
+    }
+  }, [])
+
+  return (
+    <div className="about-gallery" ref={wrapRef}>
+      {photos.map((photo) => (
+        <figure className="about-photo" key={photo.src}>
+          <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
+        </figure>
+      ))}
+    </div>
+  )
+}
+
 function AboutView({ phase }) {
   // Two elements, not one string: the name is set as two stacked lines and the
   // accent sweep is drawn on the second one alone, so it has to be its own box.
@@ -887,27 +1048,33 @@ function AboutView({ phase }) {
             the short word leaves. DOM order stays name then role. */}
         <p className="about-role">{aboutProfile.role}</p>
 
-        <p className="about-lead">{aboutProfile.text}</p>
+        <div className="about-column">
+          <p className="about-lead">{aboutProfile.text}</p>
 
-        <dl className="about-facts">
-          {aboutFacts.map(([label, value]) => (
-            <div className="about-fact" key={label}>
-              <dt className="about-fact-label">{label}</dt>
-              <dd className="about-fact-value">{value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="about-now">
-          <span className="about-now-label">Now</span>
-          <ul className="about-now-list">
-            {aboutNow.map((item) => (
-              <li className="about-now-item" key={item}>
-                {item}
-              </li>
+          <dl className="about-facts">
+            {aboutFacts.map(([label, value]) => (
+              <div className="about-fact" key={label}>
+                <dt className="about-fact-label">{label}</dt>
+                <dd className="about-fact-value">{value}</dd>
+              </div>
             ))}
-          </ul>
+          </dl>
+
+          <p className="about-note">{aboutProfile.photoNote}</p>
+
+          <div className="about-now">
+            <span className="about-now-label">Now</span>
+            <ul className="about-now-list">
+              {aboutNow.map((item) => (
+                <li className="about-now-item" key={item}>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
+
+        <AboutGallery photos={aboutPhotos} />
       </div>
     </section>
   )

@@ -799,12 +799,22 @@
   height: auto;
   padding: clamp(28px, 4.6vh, 52px) var(--about-gutter) clamp(24px, 3.4vh, 44px);
   display: grid;
-  /* Column 1 is sized by the name, which is the widest thing on the page;
-     column 2 takes what is left and holds the role and the spec rows. */
+  /* Column 1 is sized by the name, which is the widest thing on the page, and
+     holds the whole text spine under it. Column 2 takes what is left: the role
+     on the name's baseline, then the photographs. */
   grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  grid-template-rows: min-content min-content min-content;
+  grid-template-rows: min-content minmax(0, auto);
   column-gap: clamp(28px, 4.6vw, 96px);
   position: relative;
+}
+
+/* The text spine. Gaps between the four blocks deliberately differ: an even
+   stack of four is the rhythm tell. */
+.about-column {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  max-width: 52ch;
 }
 
 .about-name {
@@ -873,8 +883,6 @@
 }
 
 .about-lead {
-  grid-column: 1;
-  grid-row: 2;
   max-width: 52ch;
   margin: clamp(26px, 4.2vh, 58px) 0 0;
   padding-top: clamp(18px, 2.6vh, 30px);
@@ -889,16 +897,12 @@
   animation: about-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
 }
 
-/* Pushed a long way down on purpose. Sharing a top edge with the bio is what
-   made the old version read as a two-column form; this margin is the single
-   thing keeping the two halves off the same line. */
+/* Sits in the text spine now that the photographs hold the right-hand column.
+   The asymmetry the old margin bought is done by the gallery instead. */
 .about-facts {
-  grid-column: 2;
-  grid-row: 2;
   min-width: 0;
   max-width: 30ch;
-  justify-self: end;
-  margin-top: clamp(52px, 13vh, 168px);
+  margin-top: clamp(30px, 5vh, 62px);
   display: grid;
   gap: clamp(11px, 1.6vh, 18px);
   animation: about-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
@@ -936,10 +940,21 @@
    downward entry here extends the scroll range for the length of the
    animation and flashes a scrollbar on load; overflow past the top of a
    scroller is not scrollable, so an upward one cannot. */
+.about-note {
+  max-width: 44ch;
+  margin: clamp(38px, 7vh, 92px) 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-family: var(--font-sans);
+  font-size: clamp(14px, 1.02vw, 18px);
+  font-weight: 400;
+  line-height: 1.55;
+  text-rendering: geometricPrecision;
+  animation: about-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 460ms both;
+}
+
 .about-now {
-  grid-column: 1;
-  grid-row: 3;
-  margin-top: clamp(42px, 8vh, 112px);
+  margin-top: clamp(34px, 6vh, 86px);
+  padding-bottom: clamp(40px, 9vh, 120px);
   animation: contact-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 540ms both;
 }
 
@@ -957,6 +972,103 @@
   list-style: none;
   display: grid;
   gap: clamp(7px, 1.1vh, 12px);
+}
+
+/* ---------------------------------------------------------------------------
+   The gallery. Five of Yae's own photographs, all night work, carrying the
+   right-hand column. They are content, not decoration, so they have real alt
+   text and .about-note above them says whose they are.
+   Nothing here is a tidy column: width, horizontal offset and parallax travel
+   all differ per figure, and --drift alternates sign so neighbours move in
+   opposite directions as you scroll. --x and --w are constrained so that
+   x + w never exceeds 100% -- the view is overflow-x: hidden, so anything
+   wider is silently clipped rather than scrollable.
+   --------------------------------------------------------------------------- */
+
+.about-gallery {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  /* The 70px floor is load bearing. Each figure sits at
+     (progress - 0.5) * --drift, so over a full scroll a neighbouring pair
+     changes its gap by |drift difference| / 2. The widest pair below closes
+     54px, so a smaller floor lets the photographs overlap at the scroll
+     extremes -- the first set of drifts did exactly that, by 38px, and it is
+     invisible until you scroll to the very top or bottom.
+     Change a --drift and re-check that arithmetic against this number. */
+  gap: clamp(70px, 10vh, 140px);
+  padding: clamp(36px, 8vh, 110px) 0 clamp(40px, 9vh, 120px);
+  will-change: transform;
+}
+
+.about-photo {
+  --w: 100%;
+  --x: 0%;
+  --drift: 0px;
+  width: var(--w);
+  margin: 0 0 0 var(--x);
+  opacity: 0;
+  transition: opacity 760ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.about-photo.is-in {
+  opacity: 1;
+}
+
+.about-photo img {
+  width: 100%;
+  height: auto;
+  display: block;
+  /* A shade off black so a near-black photograph still has an edge against
+     the page. Same reasoning as the contact figure's background. */
+  background: #050505;
+  transition: opacity 420ms ease;
+}
+
+.about-photo:nth-child(1) {
+  --w: 76%;
+  --x: 24%;
+  --drift: -64px;
+}
+
+.about-photo:nth-child(2) {
+  --w: 52%;
+  --x: 0%;
+  --drift: 44px;
+}
+
+.about-photo:nth-child(3) {
+  --w: 100%;
+  --x: 0%;
+  --drift: -30px;
+}
+
+.about-photo:nth-child(4) {
+  --w: 60%;
+  --x: 30%;
+  --drift: 72px;
+}
+
+.about-photo:nth-child(5) {
+  --w: 84%;
+  --x: 8%;
+  --drift: -20px;
+}
+
+/* Hovering one photograph dims the others, the same device the home work rows
+   use. Inside (hover: hover) on purpose: a sticky :hover on touch would leave
+   four of the five faded for good, and .is-in keeps it off anything that has
+   not revealed yet. */
+@media (hover: hover) {
+  .about-gallery:hover .about-photo.is-in img {
+    opacity: 0.4;
+  }
+
+  .about-gallery .about-photo.is-in:hover img {
+    opacity: 1;
+  }
 }
 
 /* Sits behind the spec sheet at 0.6 against its 0.86: two blocks of the same
@@ -2402,18 +2514,19 @@ button.contact-figure {
     margin-top: clamp(12px, 1.8vh, 18px);
   }
 
-  .about-lead {
+  .about-column {
     grid-column: 1;
     grid-row: 3;
+    max-width: 100%;
+  }
+
+  .about-lead {
     max-width: 100%;
     margin-top: clamp(22px, 3.4vh, 36px);
   }
 
   .about-facts {
-    grid-column: 1;
-    grid-row: 4;
     max-width: 100%;
-    justify-self: stretch;
     margin-top: clamp(26px, 4vh, 40px);
   }
 
@@ -2426,10 +2539,35 @@ button.contact-figure {
     text-align: left;
   }
 
-  .about-now {
-    grid-column: 1;
-    grid-row: 5;
+  .about-note {
+    max-width: 100%;
     margin-top: clamp(26px, 4vh, 40px);
+  }
+
+  .about-now {
+    margin-top: clamp(26px, 4vh, 40px);
+    padding-bottom: 0;
+  }
+
+  /* One column, full width, even gaps. The staggered widths and offsets are a
+     desktop composition; at this width they would just look like mistakes. */
+  .about-gallery {
+    grid-column: 1;
+    grid-row: 4;
+    justify-items: stretch;
+    gap: clamp(26px, 5vh, 48px);
+    padding: clamp(30px, 5vh, 52px) 0 clamp(26px, 4vh, 44px);
+  }
+
+  .about-photo,
+  .about-photo:nth-child(1),
+  .about-photo:nth-child(2),
+  .about-photo:nth-child(3),
+  .about-photo:nth-child(4),
+  .about-photo:nth-child(5) {
+    --w: 100%;
+    --x: 0%;
+    --drift: 0px;
   }
 
   .home-footer-base {
