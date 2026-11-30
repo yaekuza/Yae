@@ -523,8 +523,9 @@ that way, so none of it comes back:
   clouded sky. `moon.avif` (687x1031 portrait) was dropped on 2026-11-16 — Yae called it
   the small asset, which it was: portrait meant it rendered at `frame x 0.666` against the
   others' `x 1.5`, so it was visibly half the size of the other two.
-  **The file is still in `src/assets/` and is untracked, so deleting it would lose it.** It
-  is simply not imported.
+  That note used to say the file was untracked and must not be deleted; it had in fact been
+  committed in `1192ff8`, so it was recoverable all along and **it was deleted on 2026-11-30**
+  in the unused-asset sweep. It is in git history if it is ever wanted.
   Because both remaining photos share a ratio the frame width no longer changes on a swap,
   so the 360ms width transition and the timeline's `+=0.42` hold are currently no-ops. Both
   stay: the sizing is driven by `contactPhotos` data, and a portrait shot would need them
@@ -558,6 +559,52 @@ that way, so none of it comes back:
   change anything is worse than nothing. With two it is a `button` again, automatically.
   `cursor: pointer` lives on `button.contact-figure`.
 
+## The about gallery
+
+Added 2026-11-30, when Yae asked for a major improvement and said to request whatever I
+needed. The honest diagnosis was that the page had no material, not that it had the wrong
+layout: three sentences, three spec rows and four Now items will not carry a page however
+it is arranged. **The material was already in the repo** and nothing imported it.
+
+- **Five of Yae's own photographs carry the right-hand column.** They came from
+  `src/assets2`, ten phone shots that had been sitting unreferenced since October.
+  Converted to AVIF at 1400px with `-strip`: `bowl` 25KB, `tower` 53KB, `shore` 23KB,
+  `block` 30KB, `cloudmoon` 4KB. **136KB for all five**, every one `loading="lazy"`.
+  They are chosen as one body of work: all night, all structure and sky. **The other five
+  are still in `src/assets2` and tracked** (the mall interior and the daylight shots were
+  wrong for the set, not bad photographs) so a swap costs one `convert` and one import.
+  **Check `identify` for EXIF before publishing any new one.** These had none, so no
+  location data went out, but phone photographs usually carry GPS and the site is public.
+- **`--drift` and the 70px gap floor are a pair.** Each figure sits at
+  `(progress - 0.5) * --drift`, so over a full scroll a neighbouring pair changes its gap
+  by **half the difference of their drifts**. The widest pair closes 54px. My first values
+  closed 92px against a 54px floor and would have **overlapped the photographs by 38px** at
+  the very top and bottom of the page, which is invisible until you scroll to an extreme.
+  Change a drift and redo that arithmetic.
+- **Parallax is driven by scroll *progress*, not `scrollTop` and not measured positions.**
+  Progress is 0..1 whatever the page height, so travel is bounded by `--drift` by
+  construction, nothing needs re-measuring on resize, and nothing is read back from an
+  element gsap is mid-transform on. Measuring would have meant `getBoundingClientRect` on
+  elements that already carry a gsap transform, which feeds back into itself.
+- **gsap core only. ScrollTrigger was considered and rejected**: it is installed and would
+  have done the scroll half, but it is a 113KB plugin for nine lines of arithmetic. The
+  whole component added **2.5KB**. CLAUDE.md's "prefer gsap for further sequenced
+  animation" is about timelines; a continuous scroll mapping is not a sequence.
+- **`--x` and `--w` are constrained so `x + w` never exceeds 100%.** `.about-view` is
+  `overflow-x: hidden`, so a figure wider than its column is silently clipped rather than
+  scrollable. A photograph that breaks left into the text column was drawn up and dropped
+  for that reason, plus the risk of it landing on the bio at a width I cannot see.
+- **The pointer lean is gated on `(hover: hover) and (pointer: fine)`.** `pointermove`
+  fires for touch, and a gallery that jumps under a finger is worse than one that sits
+  still. Hovering one photograph dims the others, which is the home work rows' device.
+- **Reveal is opacity only**, because gsap owns these elements' transforms and a CSS entry
+  animation that also moved them would fight it every frame.
+- **The bio is my draft in his voice and needs his edit.** Asked whether he or I should
+  write it, he answered "find a balance between design and text", which answers length and
+  not authorship. It is now two blocks: the bio proper, and `.about-note`, which earns the
+  photographs being on the page. The old line pointing at the contact page went, because
+  that was true when contact was the only place they appeared.
+
 ## Deploy and dependencies
 
 Reviewed 2026-11-13. The site is static — no server, no database, no forms, no inputs,
@@ -566,6 +613,9 @@ no `fetch`, no `localStorage`, no `innerHTML`. There is no injection surface of 
 So the only things that can actually hurt this project are the deploy pipeline and
 what gets published.
 
+- **`package-lock.json` came back and was deleted again** (2026-11-30). It was gitignored
+  and untracked, so it never reached CI, but its existence means `npm` was run in this repo
+  at some point since the 13th. If it reappears, something is still calling npm here.
 - **bun is the package manager, not npm.** CI runs `bun install --frozen-lockfile`, so
   `bun.lock` is the only lockfile that counts. `package-lock.json` was deleted and is now
   gitignored — **never run `npm install` or `npm uninstall` here.** I removed `three` with
