@@ -12,7 +12,6 @@ import orangeLogo from './assets/orangelogo.png'
 import pinkLogo from './assets/pinklogo.png'
 import bowlShot from './assets/bowl.avif'
 import towerShot from './assets/tower.avif'
-import shoreShot from './assets/shore.avif'
 import blockShot from './assets/block.avif'
 import cloudmoonShot from './assets/cloudmoon.avif'
 import darkpoolShot from './assets/darkpool.avif'
@@ -48,7 +47,8 @@ const aboutProfile = {
 }
 
 // Yae's own photographs, converted from the originals in src/assets2 at 1400px.
-// Night, structure and sky: the five that hold together as one body of work.
+// Night, structure and sky. Four, not five, and all 3:4 portrait: they sit in a
+// single row at one width, so one odd ratio would leave a ragged edge.
 const aboutPhotos = [
   {
     src: bowlShot,
@@ -57,10 +57,6 @@ const aboutPhotos = [
   {
     src: towerShot,
     alt: 'A dark glass tower at night above a lit street.',
-  },
-  {
-    src: shoreShot,
-    alt: 'A shoreline after dark, a city strung in lights along the far horizon.',
   },
   {
     src: blockShot,
@@ -902,18 +898,21 @@ function ContactView({ phase }) {
   )
 }
 
-/* The photographs drift against each other as the page scrolls and the whole
-   column leans away from the cursor. Both are driven here rather than in CSS
-   because gsap is already in the bundle and quickTo gives the smoothing for
-   free; ScrollTrigger would have done the scroll half too, but it is a 113KB
-   plugin for what is nine lines of arithmetic.
+/* The photographs sit in one row at one width, so the only thing that varies
+   is how far down each one starts (--drop) and how far it travels on scroll
+   (--drift). That is the home work section's rule: Yae called per-image width
+   variation "much too messy" on 2026-11-16 and it is no truer here.
 
-   Parallax is a function of scroll PROGRESS, not of scrollTop or of any
-   measured position. That matters: progress is 0..1 whatever the page height,
-   so each figure's travel is bounded by its own --drift and can never run out
-   of its column, and nothing has to be re-measured on resize or read back
-   from an element gsap is currently transforming. */
-function AboutGallery({ photos }) {
+   Both scroll and pointer go through ONE rAF tick. The first version called
+   two gsap quickTo setters straight out of pointermove, which fires at the
+   mouse's poll rate -- up to 1000Hz -- and that plus a force-promoted layer
+   holding every full-size photograph is what made the whole site feel laggy.
+
+   Parallax is a function of scroll PROGRESS, not scrollTop or any measured
+   position: progress is 0..1 whatever the page height, so travel is bounded
+   by --drift, nothing is re-measured on resize, and nothing is read back from
+   an element gsap is mid-transform on. */
+function AboutGallery({ photos, note }) {
   const wrapRef = useRef(null)
 
   useEffect(() => {
@@ -960,42 +959,48 @@ function AboutGallery({ photos }) {
       gsap.quickTo(figure, 'y', { duration: 0.5, ease: 'power2.out' }),
     )
 
-    let frame = null
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    const leanX = fine ? gsap.quickTo(wrap, 'x', { duration: 1.1, ease: 'power3.out' }) : null
+    const leanY = fine ? gsap.quickTo(wrap, 'y', { duration: 1.1, ease: 'power3.out' }) : null
 
-    const apply = () => {
+    let frame = null
+    let pointerX = 0
+    let pointerY = 0
+    let pointerDirty = false
+
+    const tick = () => {
       frame = null
+
       const range = scroller.scrollHeight - scroller.clientHeight
       const progress = range > 0 ? scroller.scrollTop / range : 0
       figures.forEach((figure, i) => moveY[i]((progress - 0.5) * drift[i]))
+
+      if (pointerDirty && leanX) {
+        pointerDirty = false
+        leanX(pointerX * -14)
+        leanY(pointerY * -8)
+      }
     }
 
-    const onScroll = () => {
+    const request = () => {
       if (frame === null) {
-        frame = window.requestAnimationFrame(apply)
+        frame = window.requestAnimationFrame(tick)
       }
     }
 
-    apply()
-    scroller.addEventListener('scroll', onScroll, { passive: true })
-
-    // Pointer lean, mouse only. pointermove fires for touch as well, and a
+    // Pointer lean, mouse only: pointermove fires for touch as well, and a
     // gallery that jumps under a finger is worse than one that sits still.
-    const fine = window.matchMedia('(hover: hover) and (pointer: fine)')
-    let onMove = null
-    let leanX = null
-    let leanY = null
+    const onMove = (event) => {
+      pointerX = (event.clientX / (window.innerWidth || 1)) * 2 - 1
+      pointerY = (event.clientY / (window.innerHeight || 1)) * 2 - 1
+      pointerDirty = true
+      request()
+    }
 
-    if (fine.matches) {
-      leanX = gsap.quickTo(wrap, 'x', { duration: 1.1, ease: 'power3.out' })
-      leanY = gsap.quickTo(wrap, 'y', { duration: 1.1, ease: 'power3.out' })
+    tick()
+    scroller.addEventListener('scroll', request, { passive: true })
 
-      onMove = (event) => {
-        const w = window.innerWidth || 1
-        const h = window.innerHeight || 1
-        leanX(((event.clientX / w) * 2 - 1) * -16)
-        leanY(((event.clientY / h) * 2 - 1) * -9)
-      }
-
+    if (fine) {
       window.addEventListener('pointermove', onMove, { passive: true })
     }
 
@@ -1006,9 +1011,9 @@ function AboutGallery({ photos }) {
         window.cancelAnimationFrame(frame)
       }
 
-      scroller.removeEventListener('scroll', onScroll)
+      scroller.removeEventListener('scroll', request)
 
-      if (onMove) {
+      if (fine) {
         window.removeEventListener('pointermove', onMove)
       }
 
@@ -1018,13 +1023,17 @@ function AboutGallery({ photos }) {
   }, [])
 
   return (
-    <div className="about-gallery" ref={wrapRef}>
-      {photos.map((photo) => (
-        <figure className="about-photo" key={photo.src}>
-          <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
-        </figure>
-      ))}
-    </div>
+    <section className="about-gallery-band">
+      <p className="about-note">{note}</p>
+
+      <div className="about-gallery" ref={wrapRef}>
+        {photos.map((photo) => (
+          <figure className="about-photo" key={photo.src}>
+            <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
+          </figure>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -1048,33 +1057,29 @@ function AboutView({ phase }) {
             the short word leaves. DOM order stays name then role. */}
         <p className="about-role">{aboutProfile.role}</p>
 
-        <div className="about-column">
-          <p className="about-lead">{aboutProfile.text}</p>
+        <p className="about-lead">{aboutProfile.text}</p>
 
-          <dl className="about-facts">
-            {aboutFacts.map(([label, value]) => (
-              <div className="about-fact" key={label}>
-                <dt className="about-fact-label">{label}</dt>
-                <dd className="about-fact-value">{value}</dd>
-              </div>
+        <dl className="about-facts">
+          {aboutFacts.map(([label, value]) => (
+            <div className="about-fact" key={label}>
+              <dt className="about-fact-label">{label}</dt>
+              <dd className="about-fact-value">{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="about-now">
+          <span className="about-now-label">Now</span>
+          <ul className="about-now-list">
+            {aboutNow.map((item) => (
+              <li className="about-now-item" key={item}>
+                {item}
+              </li>
             ))}
-          </dl>
-
-          <p className="about-note">{aboutProfile.photoNote}</p>
-
-          <div className="about-now">
-            <span className="about-now-label">Now</span>
-            <ul className="about-now-list">
-              {aboutNow.map((item) => (
-                <li className="about-now-item" key={item}>
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
+          </ul>
         </div>
 
-        <AboutGallery photos={aboutPhotos} />
+        <AboutGallery photos={aboutPhotos} note={aboutProfile.photoNote} />
       </div>
     </section>
   )
