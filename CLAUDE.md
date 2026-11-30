@@ -566,21 +566,44 @@ needed. The honest diagnosis was that the page had no material, not that it had 
 layout: three sentences, three spec rows and four Now items will not carry a page however
 it is arranged. **The material was already in the repo** and nothing imported it.
 
+- **One row, one width, four photographs, below the text.** Rebuilt 2026-11-30, hours after
+  the first version, which Yae called "an absurd layout that looks horrendous". He was
+  right twice over. It ran five photographs down the right-hand column at five widths and
+  five horizontal offsets, which is **the exact device he rejected on the home screenshots
+  on 2026-11-16** ("much too messy", matched to the widest) and which this file already
+  says not to re-stagger. The rule is not about the home page, it is about him. And a
+  column of five portraits runs ~4000px against a text column of ~1100px, so most of the
+  page was an empty left half. Only `--drop` varies now, which is the home work section's
+  surviving rule. **The text went back to the two-column composition from `71bd90a`**, the
+  one he approved; do not squeeze it into a single spine to make room for images again.
+- **All four are 3:4 portrait, and that is deliberate.** One width then gives one height
+  and a straight row. The landscape `shore` shot was dropped for this: one odd ratio in a
+  row of equal widths leaves exactly the ragged edge the one-width rule exists to prevent.
+  Side by side the figures cannot collide, so these `--drift` values need none of the
+  neighbour arithmetic the column version did.
+- **Never put `will-change: transform` on the gallery.** It had one, and because the element
+  holds every full-size photograph it force-promoted a single permanent composited layer of
+  roughly **28MB of GPU texture, about 4000px tall**, which survived leaving the page. With
+  an unthrottled `pointermove` driving two gsap setters at the mouse's poll rate (up to
+  1000Hz) that is what made Yae report **the whole site feeling laggy** - and his read was
+  "missing animations", which sent me looking in the wrong place first. **Check the counts
+  before believing that**: all 18 keyframes were present and the animation declarations had
+  gone up, so it was jank, not absence. Scroll and pointer now share one rAF tick.
+- **Keep every photograph over Vite's 4096B inline limit.** `cloudmoon.avif` compressed to
+  3047B, so Vite base64'd it into the main bundle, where it was eager-loaded with the JS
+  instead of lazily fetched and the `loading="lazy"` on it meant nothing. Re-encoded higher.
+  Check the build output names a file per photograph; one going missing from that list is
+  the symptom.
 - **Five of Yae's own photographs carry the right-hand column.** They came from
   `src/assets2`, ten phone shots that had been sitting unreferenced since October.
-  Converted to AVIF at 1400px with `-strip`: `bowl` 25KB, `tower` 53KB, `shore` 23KB,
-  `block` 30KB, `cloudmoon` 4KB. **136KB for all five**, every one `loading="lazy"`.
-  They are chosen as one body of work: all night, all structure and sky. **The other five
+  Converted to AVIF at **900px** with `-strip`: `bowl` 18KB, `tower` 36KB, `block` 21KB,
+  `cloudmoon` 6KB. **81KB for all four**, every one `loading="lazy"`. 1400px was the first
+  pass and was more than twice the memory for no visible gain at the size they render.
+  They are chosen as one body of work: all night, all structure and sky. **The other six
   are still in `src/assets2` and tracked** (the mall interior and the daylight shots were
   wrong for the set, not bad photographs) so a swap costs one `convert` and one import.
   **Check `identify` for EXIF before publishing any new one.** These had none, so no
   location data went out, but phone photographs usually carry GPS and the site is public.
-- **`--drift` and the 70px gap floor are a pair.** Each figure sits at
-  `(progress - 0.5) * --drift`, so over a full scroll a neighbouring pair changes its gap
-  by **half the difference of their drifts**. The widest pair closes 54px. My first values
-  closed 92px against a 54px floor and would have **overlapped the photographs by 38px** at
-  the very top and bottom of the page, which is invisible until you scroll to an extreme.
-  Change a drift and redo that arithmetic.
 - **Parallax is driven by scroll *progress*, not `scrollTop` and not measured positions.**
   Progress is 0..1 whatever the page height, so travel is bounded by `--drift` by
   construction, nothing needs re-measuring on resize, and nothing is read back from an
@@ -590,10 +613,6 @@ it is arranged. **The material was already in the repo** and nothing imported it
   have done the scroll half, but it is a 113KB plugin for nine lines of arithmetic. The
   whole component added **2.5KB**. CLAUDE.md's "prefer gsap for further sequenced
   animation" is about timelines; a continuous scroll mapping is not a sequence.
-- **`--x` and `--w` are constrained so `x + w` never exceeds 100%.** `.about-view` is
-  `overflow-x: hidden`, so a figure wider than its column is silently clipped rather than
-  scrollable. A photograph that breaks left into the text column was drawn up and dropped
-  for that reason, plus the risk of it landing on the bio at a width I cannot see.
 - **The pointer lean is gated on `(hover: hover) and (pointer: fine)`.** `pointermove`
   fires for touch, and a gallery that jumps under a finger is worse than one that sits
   still. Hovering one photograph dims the others, which is the home work rows' device.
