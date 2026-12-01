@@ -559,20 +559,20 @@
   outline-offset: 4px;
 }
 
-/* Every page is two stacked layers: an opaque skin that scrolls, and the
-   footer pinned underneath it. The last half-viewport of scroll lifts the
-   skin off and uncovers the footer, which never moves.
+/* Home is two stacked layers: an opaque skin that scrolls, and the footer
+   pinned underneath it. The last half-viewport of scroll lifts the skin off
+   and uncovers the footer, which never moves.
 
-   This was home's alone until 2026-12-01. The other three had the footer as
-   an ordinary last block, which is not the same thing at all and read as a
-   different site: a block arrives from below as you reach it, and this is
-   uncovered by the page sliding off it.
+   This went on all four pages on 2026-12-01 and came back off the other
+   three the same day, so it is home's again. The pair is kept rather than
+   folded back into .home-view because it is the better structure and the
+   footer has moved once already.
 
-   min-height: 100vh is what makes the trick work on a short page. The footer
-   is sticky at the bottom of the scrollport from the first frame, so if the
-   skin were shorter than the viewport there would be nothing covering it and
-   it would simply be on screen -- which is what projects, with four rows,
-   would have done. */
+   min-height: 100vh is what makes the trick work on a short page: the footer
+   is sticky at the bottom of the scrollport from the first frame, so a skin
+   shorter than the viewport would leave nothing covering it. Home's skin is
+   several screens tall and never needed it -- projects, with four rows, did,
+   which is how it got here. */
 .page-skin {
   position: relative;
   z-index: 1;
@@ -759,35 +759,31 @@
   transform: scaleX(1);
 }
 
-/* These three are scroll containers and nothing else. Everything that laid
-   them out moved onto their own .page-skin, and it had to: the skin is the
-   single opaque layer that slides over the footer, and a grid with its
-   children placed by hand cannot have a wrapper dropped into the middle of
-   it. Each page's columns and rows are the same as they were -- they are
-   just declared one level in. */
+/* These three laid themselves out, then moved it all onto a .page-skin when
+   the footer arrived, then took it back when the footer left again -- all on
+   2026-12-01. The skin had to go: with nothing underneath it, its opaque
+   background and its ::after hairline were a stray line across the bottom of
+   three pages.
+
+   What they kept from the round trip is that they are scroll containers.
+   Projects used to be a fixed frame with its list scrolling inside, and
+   contact used to clip; both now grow and scroll, which is what
+   useEasedScroll needs to be able to ease. */
 .about-view,
 .projects-view,
 .contact-view {
+  padding: 72px 0 42px;
+  display: grid;
+  grid-template-rows: min-content 1fr;
+  gap: clamp(42px, 5vw, 70px);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-.about-view > .page-skin,
-.projects-view > .page-skin,
-.contact-view > .page-skin {
-  padding: 72px 0 42px;
-  display: grid;
-  grid-template-rows: min-content 1fr;
-  gap: clamp(42px, 5vw, 70px);
-}
-
 .about-view {
   --project-line: rgba(255, 255, 255, 0.13);
   --about-gutter: clamp(22px, 3.4vw, 56px);
-}
-
-.about-view > .page-skin {
   padding-bottom: 0;
   grid-template-rows: min-content auto;
   gap: 0;
@@ -798,24 +794,6 @@
   --project-gutter: clamp(30px, 5.6vw, 96px);
   --project-title-space: clamp(210px, 23vw, 330px);
   --project-summary-space: clamp(280px, 35vw, 520px);
-}
-
-/* The list used to be the scroller on this page and the frame around it was
-   fixed at one viewport. It cannot be either now: the page itself scrolls to
-   uncover the footer, and a scroller inside a scroller with
-   overscroll-behavior: contain would have swallowed every wheel event over
-   the list and never let anyone reach it. So the frame grows to its content
-   and the page scrolls both.
-
-   It retires a bug rather than inheriting one, too. project-row-in arrives
-   from 12px below, and an element entering upward inside a scroll container
-   is what made the scrollbar flash on about before 2026-11-16. It cannot
-   here, twice over: the footer puts the page permanently over one viewport,
-   so there is never a bar appearing, and since 2026-12-01 there is no visible
-   bar to appear. The first of those is the one to rely on -- hiding a
-   scrollbar hides the symptom, and the layout shift a real one causes would
-   still be there. */
-.projects-view > .page-skin {
   padding-top: 68px;
   grid-template-rows: min-content auto;
   gap: 0;
@@ -860,10 +838,18 @@
   --about-label-gap: clamp(18px, 3.2vw, 60px);
   min-height: 100%;
   height: auto;
-  padding: clamp(28px, 4.6vh, 52px) var(--about-gutter) clamp(56px, 12vh, 150px);
+  /* The bottom figure is the page's breathing room, and it is large on
+     purpose: "keep some space at the end so that the last content is
+     readable properly". It was 12vh, which was fine while the footer filled
+     the last half-screen and is not fine with nothing under it -- the last
+     row of the page would come to rest on the viewport's bottom edge, which
+     is the one place text cannot be read comfortably. At 26vh it settles
+     around three-quarters height. */
+  padding: clamp(28px, 4.6vh, 52px) var(--about-gutter) clamp(120px, 26vh, 330px);
   display: grid;
   grid-template-columns: var(--about-label-col) minmax(0, 1fr);
-  grid-template-rows: repeat(3, min-content);
+  /* Name, bio, dossier, contact. */
+  grid-template-rows: repeat(4, min-content);
   column-gap: var(--about-label-gap);
 }
 
@@ -1143,6 +1129,116 @@
    34ms, so the longest list's tail lands at about 550ms. */
 .about-list-item {
   transition-delay: calc(40ms + var(--stagger, 0) * 34ms);
+}
+
+/* The page's last row, and its way out. Added 2026-12-01 when the footer went
+   back to home only and left nothing after NOW -- "add a short contact me
+   thing or redirection to the contact page".
+
+   It is an .about-entry so it inherits the spine: the label lands in the same
+   column as FIELD, SKILL, SPEAKS and NOW, and the link in the same column as
+   their items. An ending that sits outside the page's own grid reads as
+   something bolted onto it.
+
+   The margin matches the dossier's row-gap rather than being a figure of its
+   own, so the gap above CONTACT is the gap between every other pair of
+   categories and the page ends on its own rhythm.
+
+   It names the channels instead of linking them. Four outbound links here
+   would be the third copy of the same four, which is exactly why the icon row
+   came off this page in November -- "about has no outbound links at all" is
+   true again, and this one is internal. */
+.about-contact {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  margin-top: clamp(64px, 18vh, 230px);
+}
+
+.about-contact-body {
+  min-width: 0;
+  margin: 0;
+}
+
+.about-contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(14px, 1.6vw, 26px);
+  color: rgba(255, 255, 255, 0.68);
+  font-family: var(--font-sans);
+  font-size: clamp(15px, 1.15vw, 21px);
+  font-weight: 400;
+  line-height: 1.6;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition:
+    opacity 700ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 700ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 200ms ease;
+}
+
+.about-contact.is-in .about-contact-link {
+  opacity: 1;
+  transform: none;
+  transition-delay: 40ms;
+}
+
+.about-contact-link:hover,
+.about-contact-link:focus-visible {
+  color: #ffffff;
+}
+
+.about-contact-link:focus-visible {
+  outline: 1px solid #ffffff;
+  outline-offset: 5px;
+}
+
+/* The five-dot chevron the project rows use, in --theme-color, which is the
+   site's one signal for "this does something". It is the only accent on this
+   page and the only action on it, which is the point: the way out should be
+   findable without hunting for it. */
+.about-contact-mark {
+  width: 30px;
+  height: 18px;
+  flex: none;
+  position: relative;
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.about-contact-link:hover .about-contact-mark,
+.about-contact-link:focus-visible .about-contact-mark {
+  transform: translate3d(5px, 0, 0);
+}
+
+.about-contact-mark span {
+  width: 4px;
+  height: 4px;
+  background: var(--theme-color);
+  position: absolute;
+}
+
+.about-contact-mark span:nth-child(1) {
+  left: 8px;
+  top: 3px;
+}
+
+.about-contact-mark span:nth-child(2) {
+  left: 11px;
+  top: 8px;
+}
+
+.about-contact-mark span:nth-child(3) {
+  left: 14px;
+  top: 13px;
+}
+
+.about-contact-mark span:nth-child(4) {
+  left: 17px;
+  top: 8px;
+}
+
+.about-contact-mark span:nth-child(5) {
+  left: 20px;
+  top: 3px;
 }
 
 .project-back {
@@ -1447,12 +1543,6 @@
      point of this block is that the photo gets bigger, never smaller. The
      trade is that the gap closes to ~25px just above the 900px breakpoint. */
   --contact-wide: min(58vw, 1180px, calc(100vw - 400px));
-}
-
-/* The footer is not a row of this grid -- it is underneath the whole of it,
-   and --contact-band is still 100vh minus the two other rows, so the photo is
-   exactly the size it always was and the footer costs it nothing. */
-.contact-view > .page-skin {
   padding: 0;
   gap: 0;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
@@ -1472,11 +1562,10 @@
 /* It scrolls only in the rare case of a statement too long for the band, and
    that is all it does now -- it used to be the only part of this page that
    scrolled at all. overscroll-behavior: contain came off with that: the page
-   itself scrolls to uncover the footer, and a contained scroller sitting over
-   the statement would have eaten every wheel event aimed at it, leaving the
-   footer unreachable from the left half of the page. Keeping overflow-y means
-   a long statement is still readable; letting the scroll chain means getting
-   past it is too. */
+   itself scrolls now, and a contained scroller sitting over the statement
+   would have eaten every wheel event aimed at it. It is also what
+   data-nested-scroll marks in the JSX, so useEasedScroll hands it the wheel
+   first on the rare occasion it can use it. */
 .contact-body {
   grid-column: 1;
   grid-row: 2;
@@ -2751,9 +2840,11 @@ button.contact-figure {
   .about-body {
     height: auto;
     min-height: 100%;
-    padding-bottom: clamp(40px, 8vh, 72px);
+    /* Same reasoning as the desktop figure, scaled to a phone: 8vh left the
+       last row against the bottom edge once the footer came off. */
+    padding-bottom: clamp(84px, 20vh, 190px);
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(3, min-content);
+    grid-template-rows: repeat(4, min-content);
     align-content: safe start;
     row-gap: 0;
   }
@@ -2787,6 +2878,14 @@ button.contact-figure {
     grid-column: 1;
     grid-row: 3;
     row-gap: clamp(48px, 8vh, 86px);
+  }
+
+  /* Tracks the dossier's row-gap at this width too, so the gap above CONTACT
+     is still the gap between any two categories. */
+  .about-contact {
+    grid-column: 1;
+    grid-row: 4;
+    margin-top: clamp(48px, 8vh, 86px);
   }
 
   .about-entry {
@@ -2832,9 +2931,6 @@ button.contact-figure {
     --contact-band: auto;
     --contact-cap: clamp(240px, 46vh, 420px);
     --contact-wide: calc(100vw - 2 * var(--about-gutter));
-  }
-
-  .contact-view > .page-skin {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: repeat(4, min-content);
   }
@@ -2880,7 +2976,7 @@ button.contact-figure {
     font-size: clamp(38px, 12vw, 54px);
   }
 
-  .about-view > .page-skin {
+  .about-view {
     padding: 84px 0 0;
     gap: 0;
   }
@@ -2907,9 +3003,6 @@ button.contact-figure {
   .projects-view {
     --project-gutter: 18px;
     --project-summary-space: 100%;
-  }
-
-  .projects-view > .page-skin {
     padding: 68px 0 32px;
     gap: 0;
   }

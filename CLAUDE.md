@@ -356,6 +356,32 @@ is `FIELD`, `SKILL` (sub-grouped), `AWARDS`, `CONTACT`.
   reduced-motion block kills their transitions to match.
 - **Nothing enters downward from the bottom of the page.** The old scrollbar-flash bug.
 
+### The ending
+
+Added 2026-12-01 — *"keep some space at the end so that the last content is readable properly.
+and or add a short contact me thing or redirection to the contact page"*. The footer had just
+come off this page, leaving nothing after `NOW`.
+
+- **`.about-contact` is an `.about-entry`**, so it inherits the spine: the `CONTACT` label
+  lands in the same column as FIELD / SKILL / SPEAKS / NOW, and the link in the same column as
+  their items. An ending that sits outside the page's own grid reads as something bolted on.
+  Its `margin-top` tracks the dossier's `row-gap` at both widths, so the gap above CONTACT is
+  the gap between any two categories and the page ends on its own rhythm.
+- **It names the channels rather than linking them** — "Email, LinkedIn, GitHub and a CV",
+  one internal link. Four outbound links here would be the third copy of the same four, which
+  is why the icon row came off in November.
+- **An `<a href="#contact">`, not a button.** `#contact` is a real address — `getViewFromHash`
+  reads it on load — so this survives a middle-click into a new tab. The `onClick` handler is
+  only there because nothing in this app navigates on a hash change.
+- **The five-dot chevron is in `--theme-color`, the only accent on the page.** That colour is
+  the site's one signal for "this does something", and this is the only action on about, so
+  the way out should be findable without hunting.
+- **The bottom padding is `clamp(120px, 26vh, 330px)`** (`clamp(84px, 20vh, 190px)` under
+  900px), up from 12vh / 8vh. 12vh was fine while the footer filled the last half-screen and
+  left the last row of text sitting on the viewport's bottom edge once it did not. **If
+  anything is ever added below the dossier, this figure is what keeps it readable** — don't
+  trim it back to make room.
+
 ### What was removed, and don't bring it back without asking
 
 - **The photographs.** Four of his own shots in a row under the text, built 2026-11-30 and
@@ -375,10 +401,11 @@ is `FIELD`, `SKILL` (sub-grouped), `AWARDS`, `CONTACT`.
 - **The three-row spec sheet** (`STACK` / `LANGUAGES` / `BASED`) pushed down column 2, and the
   separate `Now` block. Both are in the dossier now.
 - **The GitHub / LinkedIn / CV icon row** (2026-11-16): third copy of the same links, a
-  generic brand icon set, and the source of the entry-animation scrollbar flash. The page
-  body still has no outbound links — but **the footer put them back below it on 2026-12-01**,
-  so "about has no outbound links at all" is no longer true of the page as a whole. If that
-  matters, it is the footer to argue with, not this section.
+  generic brand icon set, and the source of the entry-animation scrollbar flash. **About has no
+  outbound links at all**, and that is true again — the footer put four back below it for a few
+  hours on 2026-12-01 and then came off this page. What ends the page instead is
+  `.about-contact`, which is internal: it *names* the channels and sends you to the contact
+  page rather than being a fourth copy of them.
 - **The sector marks** (`sec-02` and friends, 2026-11-16). `SectionHeader` is `phase`,
   `title`, `extraClassName`.
 - **`extraClassName="about-list-header"`** (2026-12-01): it matched no rule and never had one,
@@ -687,84 +714,48 @@ replaces it.
 
 ## The site footer
 
-On all four pages from 2026-12-01 — *"please add the footer to all pages"*, then *"bring the
-footer always off screen and then when user scrolls in order to see it then showcase it like
-so done in the home screen"*. It had been home's alone, which is why every class in it was
-named `home-*`; they are all `site-footer-*` now.
+**Home only.** It went on all four pages on 2026-12-01 and came off the other three the same
+day — *"please keep the footer only on the home page"*. Read the removal note below before
+putting it back anywhere.
 
-- **It is uncovered, not scrolled to, and that is the whole point.** Every page is two
-  stacked layers: `.page-skin` (opaque, `z-index: 1`, `min-height: 100vh`) over
-  `.site-footer-layer` (`position: sticky; bottom: 0; z-index: 0; height: 50vh`). The footer
-  is pinned at the bottom of the scrollport from the first frame and the skin hides it; the
-  last half-viewport of scroll slides the skin off. **The first attempt made it an ordinary
-  last block on the three new pages** and Yae rejected that in one line: it broke about and
-  projects, and even where it happened to work it was a footer that *arrives*. Those are
-  different gestures and the site wants the one.
-- **`min-height: 100vh` on `.page-skin` is what makes it work on a short page.** Projects has
-  four rows. Without the floor the skin would be shorter than the viewport, the sticky footer
-  would never be covered, and it would simply be on screen.
+- **It is uncovered, not scrolled to.** Home is two stacked layers: `.page-skin` (opaque,
+  `z-index: 1`, `min-height: 100vh`) over `.site-footer-layer` (`position: sticky; bottom: 0;
+  z-index: 0; height: 50vh`). The footer is pinned at the bottom of the scrollport from the
+  first frame and the skin hides it; the last half-viewport of scroll slides the skin off.
+  **The first attempt at putting this on the other three made it an ordinary last block**, and
+  Yae rejected that in one line: it broke about and projects, and even where it happened to
+  work it was a footer that *arrives*. Those are different gestures and the site wants the one.
 - **The reveal is scroll progress, not an IntersectionObserver.** `useFooterReveal` measures
-  how much scroll is left against the footer's own height. An observer was the first attempt
-  and is structurally wrong here: the footer is inside the viewport the entire time, just
-  behind something, so an observer fires immediately on every page.
-- **`revealed` gates a rAF loop, not just an entrance.** It is passed to `GardenName` as
-  `active`; the garden does not draw at all until the skin is off it and stops when covered
-  back up. Starting it on mount would leave a canvas animating for the whole visit on three
-  pages where it sits a screen below the fold.
-- **The views are scroll containers and nothing else now.** Everything that laid out
-  `.about-view`, `.projects-view` and `.contact-view` moved onto their `> .page-skin` — the
-  columns and rows are unchanged, just declared one level in. It had to move: the skin is the
-  single opaque layer, and a grid with its children placed by hand cannot have a wrapper
-  dropped into the middle of it. **If you add a child to one of those pages, it goes inside
-  the skin**, and on contact it needs a row declared for it by hand at both widths.
-- **Contact's photo did not shrink.** `--contact-band` is still `100vh` minus the two other
-  rows and the footer is underneath the whole grid, not a fourth row of it. Adding a fifth
-  term to `--contact-rows` would have cost the photo height for nothing.
-- **Two nested scrollers had to go, both for the same reason.** `.project-list` was the
-  projects page's scroller and `.contact-body` had `overscroll-behavior: contain`. A contained
-  scroller inside the page scroller eats every wheel event aimed at it, which would have left
-  the footer unreachable from over the project list and from over the contact statement.
-  `.contact-body` keeps `overflow-y` so a long statement is still readable; it just chains now.
-- **Projects scrolls as one page.** It was a fixed frame with the list scrolling inside it. A
-  band half the viewport tall cannot live in a frame that is exactly one viewport, and pinning
-  it as a third fixed row would have taken that half out of the list, which is the content.
-  This also retires the `project-row-in` scrollbar flash: the footer puts the page permanently
-  over one viewport, so no bar ever appears. **Rely on that and not on the bar being hidden** —
-  hiding a scrollbar hides the symptom, and the layout shift a real one causes is still there.
-- **No page shows a scrollbar.** Projects and contact got one when they started scrolling, and
-  Yae then asked for all of them gone — *"keep functionality but remove the visual bar"*, same
-  day. Hidden in `.portfolio-page, .portfolio-page *` plus `html, body`, in all three engines'
-  spellings (`scrollbar-width`, `-ms-overflow-style`, `::-webkit-scrollbar`); miss one and the
-  bar returns on that engine. **The descendant selector is the load-bearing part** — the
-  scrollers here are the view layers, not the document, so a rule on `.portfolio-page` alone
-  hides nothing. The trade is that nothing visually signals a page scrolls, which is the only
-  reason about had one to begin with: the footer is now the thing people have to find without
-  a cue.
+  how much scroll is left against the footer's own height. An observer is structurally wrong
+  here: the footer is inside the viewport the entire time, just behind something, so an
+  observer fires immediately.
 - **The garden is built on `armed`, not on mount, and this is the one to not undo.** Yae
-  reported the about page as laggy on 2026-12-01, hours after the footer landed. `createGarden`
+  reported the about page as laggy hours after the footer landed everywhere. `createGarden`
   sizes the canvas to its element, so a full-width by half-height footer on a 1080p screen
   allocates a backing store of roughly **16MB** and draws several hundred bezier segments
-  immediately. On home alone that was waste; on four pages it was a 16MB texture sitting under
-  the whole length of every visitor's scroll, and about is the longest page, so about is where
-  it showed. **This is the gallery's 28MB bug a second time** — see "Lessons from the about
-  gallery", which says in as many words not to hold a large texture for something nobody has
-  scrolled to. `useFooterReveal` raises `armed` a viewport and a half before the bloom, which
-  is enough warning for 5.5KB and a layout pass, and `GardenName` waits for it.
-- **Both thresholds are cached and recomputed only on resize and from a `ResizeObserver` on the
-  skin.** The scroll path reads `scrollTop` and compares two numbers, and a mirror ref means an
-  ordinary scroll frame does no React work at all. It used to read `offsetHeight`,
-  `scrollHeight` and `clientHeight` inside a rAF every frame — three forced layout reads on the
-  most deeply nested grid on the site, for a pair of booleans that change twice a page.
-- **Still unexplored if the lag comes back: `text-rendering: geometricPrecision`.** It is on 13
-  rules, including about's three most numerous text classes (`.about-lead`, `.about-list-item`,
-  `.about-entry-label`), on top of a global `optimizeLegibility`. It disables hinting and
-  rounds nothing, so glyphs rasterize at fractional offsets and miss the glyph cache — a real
-  per-repaint cost on the most text-heavy page on the site. **Left alone deliberately**: it was
-  never measured, it is undocumented, and it changes how every page's type sets, which is a
-  design decision and not a performance one. Try it before anything more invasive, and tell Yae
-  what it will look like first.
+  immediately — a 16MB texture sitting under the whole length of every visitor's scroll, and
+  about is the longest page, so about is where it showed. **This is the gallery's 28MB bug a
+  second time** (see "Lessons from the about gallery", which says in as many words not to hold
+  a large texture for something nobody has scrolled to). `armed` comes a viewport and a half
+  before the bloom, which is enough warning for 5.5KB and a layout pass.
+- **Both thresholds are cached and recomputed only on resize and from a `ResizeObserver` on
+  the skin.** The scroll path reads `scrollTop` and compares two numbers, and a mirror ref
+  means an ordinary scroll frame does no React work at all. It used to read `offsetHeight`,
+  `scrollHeight` and `clientHeight` inside a rAF every frame.
+- **The classes are `site-footer-*`, not `home-footer-*`, and that is deliberate.** Renaming
+  them back the same day would be churn, and the one thing known about where this footer
+  belongs is that it has moved once already.
+- **What the round trip left behind on the other three pages is worth keeping.** Projects used
+  to be a fixed frame with its list scrolling inside, and contact used to clip; both grow and
+  scroll now, which is what `useEasedScroll` needs in order to ease anything. Two nested
+  scrollers came out along the way — `.project-list` and `.contact-body`'s
+  `overscroll-behavior: contain` — because a contained scroller inside the page scroller eats
+  every wheel event aimed at it.
+- **`.page-skin` must not go on a page with no footer under it.** Its opaque background and its
+  `::after` hairline become a stray line across the bottom of the page. That is why the three
+  views took their own layout back rather than keeping the wrapper.
 
-### The eased scroll, on all four pages
+### The eased scroll, on all four pages (it stayed)
 
 Lifted out of HomeView into `useEasedScroll` on 2026-12-01 — *"ensure that all the pages have
 the same smooth scroll as on the home page"*. It was home's alone because home was the only

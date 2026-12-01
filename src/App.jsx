@@ -45,6 +45,21 @@ const aboutProfile = {
   ],
 }
 
+/* The page's ending. A list of facts is not one, and with the footer going
+   back to home only on 2026-12-01 there was nothing after NOW at all --
+   "keep some space at the end so that the last content is readable properly.
+   and or add a short contact me thing or redirection to the contact page".
+   Space alone would have been a page that stops; this gives it a last line
+   that is also the way out.
+
+   It names the channels rather than linking them. Four more outbound links
+   here would be the third copy of the same four, which is exactly why the
+   icon row came off this page in November. */
+const aboutContact = {
+  label: 'CONTACT',
+  text: 'Email, LinkedIn, GitHub and a CV',
+}
+
 const aboutDossier = [
   {
     label: 'FIELD',
@@ -883,8 +898,9 @@ const FOOTER_BLOOM_AT = 0.3
    inside the viewport the whole time, just hidden behind something. What has
    to be measured instead is how much scroll is left.
 
-   Two thresholds come out of it, and the earlier one is the one that matters
-   for performance:
+   Only home has a footer as of 2026-12-01, so only home runs this. Two
+   thresholds come out of it, and the earlier one is the one that matters for
+   performance:
 
    `armed` is a viewport and a half before the bloom, and it is what builds
    the garden. The canvas is the full width of the page by half its height,
@@ -974,17 +990,22 @@ function useFooterReveal(scrollerRef, layerRef) {
   return state
 }
 
-/* One footer, closing every page, from 2026-12-01 -- and one mechanism, which
-   is the part worth saying. It was home's alone before that, which is why
-   every class in it was named home-*, and the first attempt at putting it on
-   the other three made it an ordinary last block there. That was wrong twice
-   over: it broke about and projects, and on contact, where it happened to
-   work, it was still a footer that arrives rather than one that is uncovered.
-   Those are different gestures and the site only wants the one.
+/* Home's footer, and home's only.
 
-   So all four pages are now the same two layers: .page-skin over
-   .site-footer-layer, and this component is the lower one wherever it is. The
-   only thing it needs from the page is which element does the scrolling. */
+   It went on all four pages on 2026-12-01 and came back off the other three
+   the same day -- "please keep the footer only on the home page". What stayed
+   is the structure that went in with it, because it is better than what was
+   there: .page-skin over .site-footer-layer, the skin opaque and the footer
+   sticky underneath, so the last half-viewport of scroll uncovers it rather
+   than scrolling to it. Two layers, and the only thing this needs from the
+   page is which element does the scrolling.
+
+   The classes are still site-footer-* rather than back to home-*. Renaming
+   them twice in one day would be churn, and the one thing we know about where
+   this footer belongs is that it has moved once already.
+
+   About ends in .about-contact instead -- a last row on its own spine that is
+   also the way to the contact page. */
 function SiteFooter({ activeTheme, scrollerRef }) {
   const layerRef = useRef(null)
   const motion = useMotionTier()
@@ -1182,7 +1203,7 @@ function SectionHeader({ phase, title, extraClassName = '' }) {
   )
 }
 
-function ContactView({ activeTheme, phase }) {
+function ContactView({ phase }) {
   const [photoIndex, setPhotoIndex] = useState(pickContactPhotoIndex)
   const shutterRef = useRef(null)
   const timelineRef = useRef(null)
@@ -1253,75 +1274,71 @@ function ContactView({ activeTheme, phase }) {
       id="contact"
       ref={viewRef}
     >
-      <div className="page-skin">
-        <SectionHeader phase={phase} title="CONTACT" extraClassName="contact-list-header" />
+      <SectionHeader phase={phase} title="CONTACT" extraClassName="contact-list-header" />
 
-        {/* data-nested-scroll: this keeps an overflow-y for the rare
-            viewport too short for the statement, and useEasedScroll
-            preventDefaults every wheel event on the page, so it has to be
-            told there is a scroller here to hand them to first. */}
-        <div className="contact-body" data-nested-scroll>
-          <h2 className="contact-statement">
-            Available from February for <span className="contact-keep">front-end</span> work.
-          </h2>
-        </div>
-
-        <Figure
-          className="contact-figure"
-          style={{ '--contact-shape': photo.ratio }}
-          {...(canSwapPhotos
-            ? {
-                type: 'button',
-                onClick: handleSwapPhoto,
-                'aria-label': 'Show a different photo',
-              }
-            : {})}
-        >
-          <img
-            className="contact-photo"
-            src={photo.src}
-            alt={photo.alt}
-            decoding="async"
-          />
-          <span className="contact-shutter" ref={shutterRef} aria-hidden="true">
-            {SHUTTER_BARS.map((bar) => (
-              <span key={bar} />
-            ))}
-          </span>
-
-          {/* Only while there is something to swap to: otherwise the photo is a
-              click target with no affordance, and the count reads 01 / 01. */}
-          {canSwapPhotos ? (
-            <span className="contact-figure-index" aria-hidden="true">
-              {String(photoIndex + 1).padStart(2, '0')} /{' '}
-              {String(contactPhotos.length).padStart(2, '0')}
-            </span>
-          ) : null}
-        </Figure>
-
-        <div className="contact-channels">
-          <a className="contact-primary" href={contactPrimary.href}>
-            <span className="contact-primary-value">{contactPrimary.value}</span>
-          </a>
-
-          <div className="contact-minor">
-            {contactChannels.map((channel) => (
-              <a
-                className="contact-minor-link"
-                href={channel.href}
-                key={channel.label}
-                {...(channel.external
-                  ? { target: '_blank', rel: 'noreferrer' }
-                  : { download: channel.filename })}
-              >
-                {channel.label}
-              </a>
-            ))}
-          </div>
-        </div>
+      {/* data-nested-scroll: this keeps an overflow-y for the rare viewport
+          too short for the statement, and useEasedScroll preventDefaults
+          every wheel event on the page, so it has to be told there is a
+          scroller here to hand them to first. */}
+      <div className="contact-body" data-nested-scroll>
+        <h2 className="contact-statement">
+          Available from February for <span className="contact-keep">front-end</span> work.
+        </h2>
       </div>
 
-      <SiteFooter activeTheme={activeTheme} scrollerRef={viewRef} />
+      <Figure
+        className="contact-figure"
+        style={{ '--contact-shape': photo.ratio }}
+        {...(canSwapPhotos
+          ? {
+              type: 'button',
+              onClick: handleSwapPhoto,
+              'aria-label': 'Show a different photo',
+            }
+          : {})}
+      >
+        <img
+          className="contact-photo"
+          src={photo.src}
+          alt={photo.alt}
+          decoding="async"
+        />
+        <span className="contact-shutter" ref={shutterRef} aria-hidden="true">
+          {SHUTTER_BARS.map((bar) => (
+            <span key={bar} />
+          ))}
+        </span>
+
+        {/* Only while there is something to swap to: otherwise the photo is a
+            click target with no affordance, and the count reads 01 / 01. */}
+        {canSwapPhotos ? (
+          <span className="contact-figure-index" aria-hidden="true">
+            {String(photoIndex + 1).padStart(2, '0')} /{' '}
+            {String(contactPhotos.length).padStart(2, '0')}
+          </span>
+        ) : null}
+      </Figure>
+
+      <div className="contact-channels">
+        <a className="contact-primary" href={contactPrimary.href}>
+          <span className="contact-primary-value">{contactPrimary.value}</span>
+        </a>
+
+        <div className="contact-minor">
+          {contactChannels.map((channel) => (
+            <a
+              className="contact-minor-link"
+              href={channel.href}
+              key={channel.label}
+              {...(channel.external
+                ? { target: '_blank', rel: 'noreferrer' }
+                : { download: channel.filename })}
+            >
+              {channel.label}
+            </a>
+          ))}
+        </div>
+      </div>
     </section>
   )
 }
@@ -1386,7 +1403,7 @@ function AboutDossier({ entries }) {
    caption lines centred, a long drop, the bio, another long drop, then the
    four categories. One label column down the left that the bio and every
    list share, and nothing else. No photographs. */
-function AboutView({ activeTheme, phase }) {
+function AboutView({ onNavigate, phase }) {
   const motion = useMotionTier()
   const viewRef = useRef(null)
 
@@ -1439,29 +1456,55 @@ function AboutView({ activeTheme, phase }) {
       {/* No extraClassName: .about-list-header matched no rule and never had
           one, the same dead attribute .hero-logo was. SectionHeader defaults
           it to '' and filters it out. */}
-      <div className="page-skin">
-        <SectionHeader phase={phase} title="ABOUT" />
+      <SectionHeader phase={phase} title="ABOUT" />
 
-        <div className="about-body">
-          <header className="about-head">
-            <h2 className="about-name">{aboutProfile.name}</h2>
-            <p className="about-role">{aboutProfile.role}</p>
-            <p className="about-place">{aboutProfile.place}</p>
-          </header>
+      <div className="about-body">
+        <header className="about-head">
+          <h2 className="about-name">{aboutProfile.name}</h2>
+          <p className="about-role">{aboutProfile.role}</p>
+          <p className="about-place">{aboutProfile.place}</p>
+        </header>
 
-          <div className="about-lead" data-reveal>
-            {aboutProfile.paragraphs.map((paragraph) => (
-              <p className="about-lead-para" key={paragraph}>
-                {paragraph}
-              </p>
-            ))}
-          </div>
-
-          <AboutDossier entries={aboutDossier} />
+        <div className="about-lead" data-reveal>
+          {aboutProfile.paragraphs.map((paragraph) => (
+            <p className="about-lead-para" key={paragraph}>
+              {paragraph}
+            </p>
+          ))}
         </div>
-      </div>
 
-      <SiteFooter activeTheme={activeTheme} scrollerRef={viewRef} />
+        <AboutDossier entries={aboutDossier} />
+
+        {/* On the same spine as the four categories above it, because it is
+            the page's last row and not a thing stuck underneath one. An
+            anchor and not a button: #contact is a real address here --
+            getViewFromHash reads it on load -- so this survives a
+            middle-click into a new tab, and the handler is only there
+            because nothing in this app navigates on a hash change. */}
+        <section className="about-entry about-contact" data-reveal>
+          <h3 className="about-entry-label">{aboutContact.label}</h3>
+
+          <p className="about-contact-body">
+            <a
+              className="about-contact-link"
+              href="#contact"
+              onClick={(event) => {
+                event.preventDefault()
+                onNavigate('contact')
+              }}
+            >
+              {aboutContact.text}
+              <span className="about-contact-mark" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+                <span />
+                <span />
+              </span>
+            </a>
+          </p>
+        </section>
+      </div>
     </section>
   )
 }
@@ -1526,7 +1569,7 @@ function ProjectDetail({ project, onBack }) {
   )
 }
 
-function ProjectsView({ activeTheme, phase }) {
+function ProjectsView({ phase }) {
   const [activeFilter, setActiveFilter] = useState('ALL')
   const [filterPhase, setFilterPhase] = useState('idle')
   const [activeProject, setActiveProject] = useState(null)
@@ -1605,58 +1648,54 @@ function ProjectsView({ activeTheme, phase }) {
       id="projects"
       ref={viewRef}
     >
-      <div className="page-skin">
-        <SectionHeader phase={phase} title="PROJECTS" />
+      <SectionHeader phase={phase} title="PROJECTS" />
 
-        <div className={`projects-list-view is-${swapPhase}`}>
-          {activeProject ? (
-            <ProjectDetail project={activeProject} onBack={() => handleSwap(null)} />
-          ) : (
-            <>
-              <div className="project-filters" aria-label="Project language filters">
-                {projectFilters.map((filter) => (
-                  <button
-                    type="button"
-                    className={activeFilter === filter ? 'is-active' : ''}
-                    onClick={() => handleFilterSelect(filter)}
-                    key={filter}
-                  >
-                    {filter}
-                  </button>
-                ))}
-              </div>
+      <div className={`projects-list-view is-${swapPhase}`}>
+        {activeProject ? (
+          <ProjectDetail project={activeProject} onBack={() => handleSwap(null)} />
+        ) : (
+          <>
+            <div className="project-filters" aria-label="Project language filters">
+              {projectFilters.map((filter) => (
+                <button
+                  type="button"
+                  className={activeFilter === filter ? 'is-active' : ''}
+                  onClick={() => handleFilterSelect(filter)}
+                  key={filter}
+                >
+                  {filter}
+                </button>
+              ))}
+            </div>
 
-              <div className={`project-list is-${listPhase}`}>
-                {filteredProjects.map((project, index) => (
-                  <button
-                    type="button"
-                    className="project-row"
-                    key={project.title}
-                    onClick={() => handleSwap(project)}
-                    style={{
-                      '--project-row-index': index,
-                      '--project-row-out-index': filteredProjects.length - index - 1,
-                    }}
-                  >
-                    <span className="project-row-title">{project.title}</span>
-                    <span className="project-row-summary">{project.summary}</span>
-                    <span className="project-row-language">{project.language}</span>
-                    <span className="project-row-mark" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+            <div className={`project-list is-${listPhase}`}>
+              {filteredProjects.map((project, index) => (
+                <button
+                  type="button"
+                  className="project-row"
+                  key={project.title}
+                  onClick={() => handleSwap(project)}
+                  style={{
+                    '--project-row-index': index,
+                    '--project-row-out-index': filteredProjects.length - index - 1,
+                  }}
+                >
+                  <span className="project-row-title">{project.title}</span>
+                  <span className="project-row-summary">{project.summary}</span>
+                  <span className="project-row-language">{project.language}</span>
+                  <span className="project-row-mark" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
-
-      <SiteFooter activeTheme={activeTheme} scrollerRef={viewRef} />
     </section>
   )
 }
@@ -1753,11 +1792,11 @@ function App() {
         onThemeSelect={handleThemeSelect}
       />
       {view === 'about' ? (
-        <AboutView activeTheme={activeTheme} phase={transitionPhase} />
+        <AboutView onNavigate={handleNavigate} phase={transitionPhase} />
       ) : view === 'contact' ? (
-        <ContactView activeTheme={activeTheme} phase={transitionPhase} />
+        <ContactView phase={transitionPhase} />
       ) : view === 'projects' ? (
-        <ProjectsView activeTheme={activeTheme} phase={transitionPhase} />
+        <ProjectsView phase={transitionPhase} />
       ) : (
         <HomeView
           activeTheme={activeTheme}
