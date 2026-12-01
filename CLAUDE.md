@@ -267,9 +267,21 @@ don't look for them.
 - **Every item is evidenced by something already in `App.jsx`** — the four projects' own
   `STACK` / `ROLE` rows, or this repo. The mapping is in a comment over `aboutDossier`.
   **Nothing in those lists is a skill nobody has shipped with, and it has to stay that way.**
-- **There is deliberately no Design sub-group**, which the reference has. Naming Figma or
-  Illustrator would be inventing one. **Ask him before adding it** — he is a photographer, so
-  Lightroom is plausible, which is exactly why guessing is not good enough.
+- **`SKILL`'s sub-groups are `Development` and `Design`** — the reference's own labels. The
+  first pass invented `Languages` / `Frameworks` / `Tools`, which split one skill three ways
+  and left nowhere for design to go. `Other` is the reference's third and is left out for the
+  same reason `AWARDS` is: his is Planning, Direction, Sales, Web Marketing, SEO, Search Ads,
+  and Yae has none of those.
+- **The Design group rests on a different kind of evidence, and that matters.** Asked on
+  2026-12-01, he said: Figma now, and the Adobe tools from school, where **"just a quick
+  refresh and I will recognize it"**. So Figma is a current tool and Illustrator, Photoshop
+  and Lightroom are schooling. That is a normal thing to list and it is not nothing, but it
+  is a weaker claim than anything in `Development`, which is backed by shipped projects. **If
+  this list ever has to be defended or tightened, those three are the line to cut — not
+  Figma.**
+- **Adobe XD is deliberately not listed** although the reference has it. Adobe stopped
+  selling it in 2023, so listing it in 2026 dates the whole list and reads as copied off a
+  school syllabus.
 - **`FIELD` does not claim backend.** The `NOW` list already says he is learning enough to
   ship on his own; listing it as a field would repeat that and overstate it at the same time.
 - **What makes the lists calm is nothing you add.** No bullets, no dashes, no rules between
@@ -306,10 +318,12 @@ don't look for them.
 - **The gap between categories is `clamp(64px, 18vh, 230px)`.** The reference runs about
   280px on a 940px viewport, and that air is most of why it reads calm. At the 104px the
   first pass used, the four blocks read as one block.
-- **`SKILL`'s three groups sit side by side**, as they do on the reference. Fifteen items in
-  one column runs the page about 400px taller and reads as a wall. `minmax(0, 1fr)` columns
-  plus `min-width: 0` on `.about-group` and `.about-list`, because a grid item defaults to
-  `min-width: auto` and "Web Audio API" would otherwise widen its own third.
+- **`.about-entry-groups` has three tracks for two groups and the third is empty on
+  purpose.** It holds `Development` and `Design` at the same two x positions the reference
+  puts them at, leaves the right of the page open the way `FIELD`'s single list does, and
+  lets a third group be added later without re-laying anything out. `minmax(0, 1fr)` plus
+  `min-width: 0` on `.about-group` and `.about-list`, because a grid item defaults to
+  `min-width: auto` and "Web Audio API" would otherwise widen its own track.
 - **Group labels are LARGER and BRIGHTER than their items** (`clamp(15px, 1.15vw, 21px)` at
   0.88 white against items at `clamp(14px, 1vw, 18px)` / 0.68). The first pass had them
   smaller and dimmer, so the three groups read as captions on three lists rather than as
@@ -321,6 +335,11 @@ don't look for them.
   `AboutView`, rooted on the view's own scroller, picks up everything marked `data-reveal`.
   The stagger sits on `.about-list-item` and not on the entry, because an entry scrolled into
   view on its own would otherwise wait out its own stagger before showing anything.
+  **The index is `--stagger`, set per item by React, not `nth-child`.** It was five
+  `nth-child` rules, which was fine while five was the longest list and **broke silently the
+  moment `Development` went to fifteen** — items 6 and up had no delay at all and would have
+  arrived *before* the five meant to lead them. An index that comes from the data cannot go
+  out of step with it. Don't put it back in CSS.
   **At the `still` tier the observer adds `.is-in` to everything immediately** — these
   elements start at `opacity: 0`, so skipping the reveal rather than completing it would
   leave the lower half of the page invisible. The reduced-motion block kills their

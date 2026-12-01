@@ -107,11 +107,48 @@ const aboutDossier = [
     ],
   },
   {
+    /* Development and Design, which are the reference's own sub-group labels.
+       The first pass invented Languages / Frameworks / Tools, which split one
+       skill three ways and left nowhere for design to go. `Other` is the
+       reference's third and is left out for the same reason AWARDS is: his is
+       Planning, Direction, Sales, Web Marketing, SEO, Search Ads, and Yae has
+       none of those. */
     label: 'SKILL',
     groups: [
-      { label: 'Languages', items: ['HTML', 'CSS', 'SCSS', 'JavaScript', 'TypeScript'] },
-      { label: 'Frameworks', items: ['React', 'Next.js', 'React Native', 'Expo', 'Solid.js'] },
-      { label: 'Tools', items: ['Vite', 'GSAP', 'Supabase', 'Web Audio API', 'Git'] },
+      {
+        label: 'Development',
+        items: [
+          'HTML',
+          'CSS',
+          'SCSS',
+          'JavaScript',
+          'TypeScript',
+          'React',
+          'Next.js',
+          'React Native',
+          'Expo',
+          'Solid.js',
+          'Supabase',
+          'Web Audio API',
+          'GSAP',
+          'Vite',
+          'Git',
+        ],
+      },
+      {
+        /* Figma is what he uses now (he said so on 2026-12-01). The three
+           Adobe tools rest on his schooling rather than on anything in this
+           repo -- his words were that he knows them from school and would
+           need "just a quick refresh". That is a normal thing to list and it
+           is not nothing, but it is a weaker claim than the Development
+           column, so if this list ever has to be tightened these are the
+           line to cut, not Figma.
+           Adobe XD is deliberately not here although the reference has it:
+           Adobe stopped selling it in 2023, so listing it in 2026 dates the
+           whole list and reads as copied off a syllabus. */
+        label: 'Design',
+        items: ['Figma', 'Illustrator', 'Photoshop', 'Lightroom'],
+      },
     ],
   },
   {
@@ -1187,8 +1224,12 @@ function AboutDossier({ entries }) {
                   <h4 className="about-group-label">{group.label}</h4>
 
                   <ul className="about-list">
-                    {group.items.map((item) => (
-                      <li className="about-list-item" key={item}>
+                    {group.items.map((item, index) => (
+                      <li
+                        className="about-list-item"
+                        key={item}
+                        style={{ '--stagger': index }}
+                      >
                         {item}
                       </li>
                     ))}
@@ -1198,8 +1239,8 @@ function AboutDossier({ entries }) {
             </div>
           ) : (
             <ul className="about-list">
-              {entry.items.map((item) => (
-                <li className="about-list-item" key={item}>
+              {entry.items.map((item, index) => (
+                <li className="about-list-item" key={item} style={{ '--stagger': index }}>
                   {item}
                 </li>
               ))}

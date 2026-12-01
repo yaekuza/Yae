@@ -1009,10 +1009,12 @@
   opacity: 1;
 }
 
-/* SKILL's three groups side by side. Fifteen items in one column runs the
-   page about 400px taller and reads as a wall; the reference splits them the
-   same way. minmax(0, 1fr) rather than auto so the three columns are equal
-   and the longest item cannot widen its own group. */
+/* Three tracks for two groups, and the third is deliberately empty. It keeps
+   Development and Design at the same two x positions the reference puts them
+   at, leaves the right of the page open the way FIELD's single list does, and
+   means a third group could be added later without re-laying anything out.
+   minmax(0, 1fr) rather than auto so the tracks stay equal and the longest
+   item cannot widen its own group. */
 .about-entry-groups {
   min-width: 0;
   display: grid;
@@ -1080,26 +1082,17 @@
 
 /* Row by row rather than all at once, and the delays sit on the items rather
    than on the entries: an entry scrolled into view on its own would otherwise
-   wait out its own stagger before showing anything. Five is every list's
-   longest, and nth-child beyond it would be dead weight. */
-.about-list-item:nth-child(1) {
-  transition-delay: 60ms;
-}
+   wait out its own stagger before showing anything.
 
-.about-list-item:nth-child(2) {
-  transition-delay: 120ms;
-}
+   The index comes from React as --stagger, not from nth-child. It used to be
+   five nth-child rules, which was fine while five was the longest list and
+   broke the moment Development went to fifteen -- items 6 and up would have
+   had no delay at all and arrived BEFORE the five meant to lead them. A
+   per-item index cannot go out of step with the data.
 
-.about-list-item:nth-child(3) {
-  transition-delay: 180ms;
-}
-
-.about-list-item:nth-child(4) {
-  transition-delay: 240ms;
-}
-
-.about-list-item:nth-child(5) {
-  transition-delay: 300ms;
+   34ms, so the longest list's tail lands at about 550ms. */
+.about-list-item {
+  transition-delay: calc(40ms + var(--stagger, 0) * 34ms);
 }
 
 /* ---------------------------------------------------------------------------
