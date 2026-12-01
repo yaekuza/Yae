@@ -276,22 +276,45 @@ don't look for them.
   rows, no boxes. The only separator anywhere in the dossier is space. Hierarchy is carried
   by case, tracking and brightness — never by weight or lines. The two levers doing the work
   are `line-height: 1.88` on `.about-list-item` (it was 1.35 as a spec sheet, where the rows
-  read as a paragraph that happened to be short) and a single fixed-width label column.
-- **The label column is `clamp(66px, 8.6vw, 132px)`, declared once on `.about-dossier`.** All
-  four labels stack into one spine on the left edge — the same edge `SIMOES` and the bio sit
-  on. **It is not `auto` on purpose**: `auto` would size to the widest label and silently
-  re-align the whole page if a category were renamed.
-- **`.about-entry` is `align-items: baseline`**, so the category label sits on the first
-  item's baseline with no magic top offset. For `SKILL` the content's first baseline is its
-  group labels', which is where that label belongs anyway. Same device as the role on the
-  name's baseline — let the browser find it.
+  read as a paragraph that happened to be short) and one label column shared by all four
+  entries. 1.88 was checked against the screenshots and is right — it is the only number the
+  first pass got right.
+- **The category labels are display type, not labels** — and the first pass got this exactly
+  backwards. **Built 2026-12-01 from a text description of the reference, corrected the same
+  day once Yae sent screenshots.** They were 11px mono, tracked `0.16em`, at 0.42 white. On
+  the reference `FIELD` is set about as large as a headline and the *list* is the quiet half.
+  With it the other way round the page read as a form with small grey captions. They are now
+  Newsreader at `clamp(34px, 4.8vw, 68px)`, 0.82 white, `nowrap`.
+  **Newsreader and not Instrument Serif**, which is actually closer to the reference's
+  sharper face: `ABOUT` at the top of this page is Newsreader, so the categories echo the
+  page's own title rather than importing the home page's voice. `var(--font-roman)` is a
+  one-line change if he wants it sharper.
+  0.82 and not the name's `#f4f4f4` because on a tall viewport `SIMOES` and `FIELD` are on
+  screen together; 184px against 68px already settles which is which, so they do not also
+  need to be the same brightness.
+- **The label column is `minmax(clamp(120px, 25vw, 360px), max-content)`** on `.about-entry`,
+  with the clamp declared once on `.about-dossier`. The clamp is a **floor**: it keeps all
+  four labels on one spine and stops the column being sized by whichever word is longest,
+  but a label that genuinely does not fit grows the track instead of colliding with the
+  list. That guard matters now these are display sizes — `SPEAKS` at the cap is roughly
+  250px of Newsreader and **there is no way to measure it here**.
+- **`.about-entry` is `align-items: start`, not `baseline`.** Baseline alignment was right
+  when the label was 11px and is wrong now: it puts the label's baseline on the first item's,
+  which with a 68px label against an 18px item throws its cap most of a line above the top of
+  the list — and on the reference the label's cap sits slightly *below* the first item.
+  **This is the detail most likely to need a nudge**, and it is unverified.
+- **The gap between categories is `clamp(64px, 18vh, 230px)`.** The reference runs about
+  280px on a 940px viewport, and that air is most of why it reads calm. At the 104px the
+  first pass used, the four blocks read as one block.
 - **`SKILL`'s three groups sit side by side**, as they do on the reference. Fifteen items in
   one column runs the page about 400px taller and reads as a wall. `minmax(0, 1fr)` columns
   plus `min-width: 0` on `.about-group` and `.about-list`, because a grid item defaults to
   `min-width: auto` and "Web Audio API" would otherwise widen its own third.
-- **Two label levels, separated by case and face, not brightness.** Category labels are mono
-  caps tracked `0.16em` at 0.42 white; group labels are sans sentence case at 0.34 white. Two
-  labels a few percent apart in opacity are just two illegible labels.
+- **Group labels are LARGER and BRIGHTER than their items** (`clamp(15px, 1.15vw, 21px)` at
+  0.88 white against items at `clamp(14px, 1vw, 18px)` / 0.68). The first pass had them
+  smaller and dimmer, so the three groups read as captions on three lists rather than as
+  headings over them. They stay sans and sentence case, so the page's three levels separate
+  by face and case as well as size: **serif caps, sans sentence case, sans body.**
 - **Everything below the bio reveals on scroll, not on load.** The page is now about twice as
   tall, and the old load-time keyframes with delays would have played out a screen and a half
   below the fold and finished before anyone saw them. One `IntersectionObserver` in
@@ -308,10 +331,12 @@ don't look for them.
 - **`.about-place` (`Rotterdam, NL`) replaces the `BASED` spec row**, at 0.32 white behind
   the role's 0.5. Net count of the city on the page is unchanged — don't also put it in the
   bio.
-- **The 900px block puts the label above its list.** The desktop label column is 8.6vw,
-  about 30px on a phone — narrower than the word SPEAKS, so the spine stops being a spine and
-  starts being a wrap. `SKILL`'s groups stack there too, and `.about-list-item` drops to
-  `line-height: 1.72`.
+- **The 900px block puts the label above its list.** The desktop column is 25vw, about 90px
+  on a phone, and `SPEAKS` is wider than that at any readable size — the spine stops being a
+  spine and starts being a wrap. **The label stays display-sized there**
+  (`clamp(30px, 9vw, 50px)`, scaling on vw so it is a headline relative to the phone):
+  shrinking it back to a caption is the exact mistake the desktop version just came out of.
+  `SKILL`'s groups stack, and `.about-list-item` drops to `line-height: 1.72`.
 - **Nothing bottom-most enters downward.** The gallery is last and its photographs reveal on
   opacity alone. The dossier entries rise 8px, which is only safe because they are never the
   bottom-most thing and this page always scrolls now.

@@ -928,44 +928,79 @@
    single fixed-width label column, so all four labels stack into one spine
    down the left edge -- the same edge SIMOES and the bio already sit on.
 
-   The label column is a clamp and not `auto` on purpose. `auto` would size
-   it to the widest label and quietly re-align the whole page if a category
-   were ever renamed.
+   Rebuilt again 2026-12-01 once Yae sent screenshots of the reference. The
+   first pass was built from a text description of it and got the one thing
+   that matters backwards: it set the categories as LABELS, 11px mono at 0.42
+   white. On the reference they are DISPLAY TYPE -- FIELD is set about as
+   large as a headline -- and the list is the quiet half. The label carries
+   the block and the items are what you read; the other way round reads as a
+   form with small grey captions, which is what this was.
+
+   The label column is a floor, not a fixed width: minmax(clamp(...),
+   max-content). The clamp keeps all four labels on one spine and stops the
+   column being sized by whichever word happens to be longest, but a label
+   that genuinely does not fit grows the track rather than colliding with the
+   list. That matters now they are display sizes -- SPEAKS at the cap is
+   roughly 250px of Newsreader and there is no way to measure it here.
    --------------------------------------------------------------------------- */
 
 .about-dossier {
-  --about-label-col: clamp(66px, 8.6vw, 132px);
+  --about-label-col: clamp(120px, 25vw, 360px);
   grid-column: 1 / -1;
   grid-row: 3;
   min-width: 0;
   margin-top: clamp(46px, 8.5vh, 118px);
   display: grid;
-  row-gap: clamp(42px, 7.4vh, 104px);
+  /* The reference runs about 280px between categories on a 940px viewport.
+     That much air is most of why it reads calm -- at 104px the four blocks
+     were one block. */
+  row-gap: clamp(64px, 18vh, 230px);
 }
 
-/* Baseline, so the label sits on the first item's baseline without a magic
-   top offset. For SKILL the content's first baseline is its group labels',
-   which is where that category's label belongs anyway. */
+/* start, not baseline, now the label is display-sized. Baseline alignment
+   puts the label's baseline on the first item's, which with a 68px label
+   against an 18px item throws its cap most of a line above the top of the
+   list -- and on the reference the label's cap sits slightly BELOW the first
+   item, not above it. Top-aligning the two boxes is the closer approximation.
+   This is the detail most likely to need a nudge: there is no browser here,
+   so the offset between the two cap heights is unverified. */
 .about-entry {
   min-width: 0;
   display: grid;
-  grid-template-columns: var(--about-label-col) minmax(0, 1fr);
-  align-items: baseline;
+  grid-template-columns: minmax(var(--about-label-col), max-content) minmax(0, 1fr);
+  align-items: start;
   column-gap: clamp(18px, 3.2vw, 60px);
 }
 
-/* The spine. Mono, uppercase and tracked out, which is this site's label
-   voice everywhere else; it reads as the stronger of the two label levels
-   through case and tracking rather than by being brighter than the items it
-   introduces. */
+/* The spine, and the loudest thing on the lower half of the page.
+
+   Newsreader rather than the mono it was, and rather than Instrument Serif,
+   which is actually the closer match to the reference's sharper face: ABOUT
+   at the top of this page is Newsreader, so the categories echo the page's
+   own title instead of importing the home page's voice. If a sharper face is
+   wanted, Instrument Serif is var(--font-roman) and a one-line change.
+
+   0.82 white and not the name's #f4f4f4. SIMOES caps at 184px against this
+   at 68px, so size already settles which is which -- but on a tall viewport
+   both are on screen at once and there is no reason for them to be the same
+   brightness as well.
+
+   nowrap because a wrapped category would break the spine, and the track's
+   max-content ceiling lets it grow instead. font-optical-sizing: none for
+   the same reason the page titles have it -- only the 16 optical size is
+   loaded. */
 .about-entry-label {
   margin: 0;
-  color: rgba(255, 255, 255, 0.42);
-  font-family: var(--font-mono);
-  font-size: clamp(9px, 0.68vw, 11px);
+  color: rgba(255, 255, 255, 0.82);
+  font-family: var(--font-serif);
+  font-size: clamp(34px, 4.8vw, 68px);
   font-weight: 400;
-  letter-spacing: 0.16em;
+  font-optical-sizing: none;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
   text-transform: uppercase;
+  text-rendering: geometricPrecision;
   opacity: 0;
   transition: opacity 620ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -985,16 +1020,20 @@
   column-gap: clamp(18px, 2.8vw, 54px);
 }
 
-/* Sentence case and the sans, against the category label's tracked-out mono
-   caps. Separated by case and face, not by brightness -- two label levels a
-   few percent apart in opacity are just two illegible labels. */
+/* Larger and brighter than the items under it, which is the other thing the
+   first pass had backwards: it was smaller and dimmer, so the three groups
+   read as captions on three lists rather than as headings over them. On the
+   reference they are plainly the heading of their column.
+   Still the sans and still sentence case, so the three levels on this page
+   separate by face and case as well as by size -- serif caps, sans sentence
+   case, sans body. */
 .about-group-label {
-  margin: 0 0 clamp(8px, 1.3vh, 14px);
-  color: rgba(255, 255, 255, 0.34);
+  margin: 0 0 clamp(12px, 2vh, 22px);
+  color: rgba(255, 255, 255, 0.88);
   font-family: var(--font-sans);
-  font-size: clamp(12px, 0.86vw, 15px);
+  font-size: clamp(15px, 1.15vw, 21px);
   font-weight: 400;
-  letter-spacing: 0;
+  letter-spacing: -0.005em;
   text-rendering: geometricPrecision;
   opacity: 0;
   transition: opacity 620ms cubic-bezier(0.16, 1, 0.3, 1) 90ms;
@@ -2772,19 +2811,31 @@ button.contact-figure {
     margin-top: clamp(22px, 3.4vh, 36px);
   }
 
-  /* Label above its list rather than beside it. The desktop label column is
-     8.6vw, which on a phone is about 30px -- narrower than the word SPEAKS,
-     so the spine stops being a spine and starts being a wrap. */
+  /* Label above its list rather than beside it. The desktop column is 25vw,
+     which on a phone is about 90px -- SPEAKS alone is wider than that at any
+     readable size, so the spine stops being a spine and starts being a wrap.
+     The label stays display-sized, because shrinking it back to a caption is
+     the exact mistake the desktop version just came out of; it scales on vw
+     instead so it is a headline relative to the phone rather than to a
+     desktop. */
   .about-dossier {
     grid-column: 1;
     grid-row: 4;
     margin-top: clamp(30px, 5vh, 46px);
-    row-gap: clamp(32px, 5.4vh, 52px);
+    row-gap: clamp(48px, 8vh, 86px);
   }
 
   .about-entry {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: clamp(8px, 1.4vh, 14px);
+    row-gap: clamp(14px, 2.4vh, 22px);
+  }
+
+  .about-entry-label {
+    font-size: clamp(30px, 9vw, 50px);
+  }
+
+  .about-group-label {
+    font-size: clamp(15px, 4.4vw, 19px);
   }
 
   /* One group under the next. Three columns of five short items at a third of
