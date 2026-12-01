@@ -24,8 +24,8 @@ const themeLogoSources = themes.map((theme) => theme.logo)
 const pages = ['home', 'about', 'projects', 'contact']
 const NAV_OUT_DURATION = 420
 const NAV_SETTLE_DURATION = 900
-const HOME_SCROLL_SPEED = 0.85
-const HOME_SCROLL_EASE = 0.085
+const SCROLL_SPEED = 0.85
+const SCROLL_EASE = 0.085
 const homeStatement = ['INTERFACES', 'THAT MOVE', 'WITH INTENT']
 const homeEthos =
   'Mostly the unglamorous parts: how a layout holds at every width, what moves and what stays put, and why one page feels calculated while the next feels thrown together. Four projects above: one built on my own, three with a team.'
@@ -668,6 +668,208 @@ const HomeWorkIndex = memo(function HomeWorkIndex({ onNavigate }) {
   )
 })
 
+/* The eased scroll, on all four pages from 2026-12-01. It was home's alone,
+   written when home was the only page long enough to scroll; about scrolled
+   natively and projects and contact did not scroll at all until the footer
+   gave them a reason to.
+
+   It cancels the native scroll and writes scrollTop from a rAF loop, easing
+   toward a target the wheel moves. Keys route through the same glide, so
+   space and the arrows do not snap while the wheel eases.
+
+   Below the `full` tier the whole thing is skipped and the browser scrolls
+   the element itself. That is not a downgrade so much as a different trade:
+   easing puts the scroll on the main thread, where it contends with
+   everything else there, and on a device that is already behind a smooth
+   scroll is the thing you feel being late. Native scroll is handed to the
+   compositor and cannot stutter this way. */
+function useEasedScroll(scrollerRef) {
+  const motion = useMotionTier()
+
+  useEffect(() => {
+    const scrollEl = scrollerRef.current
+
+    if (!scrollEl || motion !== 'full') {
+      return undefined
+    }
+
+    let frame = null
+    let lastFrame = null
+    let target = scrollEl.scrollTop
+    let current = target
+
+    const tick = (timestamp) => {
+      if (lastFrame != null) {
+        reportFrame(timestamp - lastFrame)
+      }
+
+      lastFrame = timestamp
+
+      const distance = target - current
+
+      if (Math.abs(distance) < 0.5) {
+        current = target
+        scrollEl.scrollTop = current
+        frame = null
+        lastFrame = null
+        return
+      }
+
+      current += distance * SCROLL_EASE
+      scrollEl.scrollTop = current
+      frame = window.requestAnimationFrame(tick)
+    }
+
+    // Picks the easing up from wherever the element actually is, so a native
+    // scroll (a tab-to-link jump, or the footer's back-to-top) does not leave
+    // target behind.
+    const glide = (delta) => {
+      if (frame === null) {
+        current = scrollEl.scrollTop
+        target = current
+      }
+
+      const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight
+      target = Math.min(maxScroll, Math.max(0, target + delta))
+
+      if (frame === null) {
+        lastFrame = null
+        frame = window.requestAnimationFrame(tick)
+      }
+    }
+
+    /* A scroller inside the scroller gets the wheel first, for as long as it
+       has somewhere to go. Without this the hijack below would swallow every
+       wheel event over one, because it preventDefaults the lot -- and contact
+       has one: the statement keeps an overflow-y against the rare viewport
+       too short for it. Marked with an attribute rather than sniffed with
+       getComputedStyle, which is a layout read, and wheel events arrive at
+       the rate the mouse reports. */
+    const nestedCanTake = (node, delta) => {
+      const nested =
+        node instanceof Element ? node.closest('[data-nested-scroll]') : null
+
+      if (!nested || nested === scrollEl || !scrollEl.contains(nested)) {
+        return false
+      }
+
+      const room = nested.scrollHeight - nested.clientHeight
+
+      if (room <= 0) {
+        return false
+      }
+
+      /* Overflowing is not the same as scrolling. Below 900px contact's
+         statement is overflow: visible, which still reports a scrollHeight
+         past its clientHeight -- and handing the wheel to something that
+         cannot take it would drop the event entirely. The computed style is
+         only read once the cheap test above has passed, which for a one
+         sentence statement is next to never. */
+      if (!['auto', 'scroll', 'overlay'].includes(getComputedStyle(nested).overflowY)) {
+        return false
+      }
+
+      return delta > 0 ? nested.scrollTop < room - 1 : nested.scrollTop > 1
+    }
+
+    const handleWheel = (event) => {
+      // The menu's own wheel lock runs first in the capture phase.
+      if (event.defaultPrevented) {
+        return
+      }
+
+      let delta = event.deltaY
+
+      if (event.deltaMode === 1) {
+        delta *= 16
+      } else if (event.deltaMode === 2) {
+        delta *= scrollEl.clientHeight
+      }
+
+      if (nestedCanTake(event.target, delta)) {
+        return
+      }
+
+      event.preventDefault()
+      glide(delta * SCROLL_SPEED)
+    }
+
+    const handleKey = (event) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
+
+      const node = event.target
+
+      if (
+        node instanceof HTMLElement &&
+        (node.isContentEditable ||
+          ['INPUT', 'TEXTAREA', 'SELECT'].includes(node.tagName))
+      ) {
+        return
+      }
+
+      /* Space is how you activate a focused button or link, so it never
+         becomes a page-down on one. This matters more now than it did when
+         only home had this: projects is a page made of buttons, and so is
+         the footer's back-to-top on every page. The arrows still scroll
+         from a focused control, which is what you want. */
+      if (
+        node instanceof HTMLElement &&
+        ['BUTTON', 'A'].includes(node.tagName) &&
+        (event.key === ' ' || event.key === 'Enter')
+      ) {
+        return
+      }
+
+      const page = scrollEl.clientHeight * 0.88
+      const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight
+      let delta
+
+      switch (event.key) {
+        case 'ArrowDown':
+          delta = 72
+          break
+        case 'ArrowUp':
+          delta = -72
+          break
+        case 'PageDown':
+          delta = page
+          break
+        case 'PageUp':
+          delta = -page
+          break
+        case ' ':
+          delta = event.shiftKey ? -page : page
+          break
+        case 'Home':
+          delta = -maxScroll
+          break
+        case 'End':
+          delta = maxScroll
+          break
+        default:
+          return
+      }
+
+      event.preventDefault()
+      glide(delta)
+    }
+
+    scrollEl.addEventListener('wheel', handleWheel, { passive: false })
+    window.addEventListener('keydown', handleKey)
+
+    return () => {
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame)
+      }
+
+      scrollEl.removeEventListener('wheel', handleWheel)
+      window.removeEventListener('keydown', handleKey)
+    }
+  }, [motion, scrollerRef])
+}
+
 /* How far the skin has to have lifted before the footer blooms. Not 0: the
    first sliver of it showing is not the same as arriving at it, and starting
    the garden there would have it most of the way through its entrance before
@@ -861,6 +1063,8 @@ function HomeView({ activeTheme, onNavigate, transitioning }) {
   const scrollRef = useRef()
   const [scrolled, setScrolled] = useState(false)
 
+  useEasedScroll(scrollRef)
+
   /* All this used to do the footer's measuring as well. That moved into
      useFooterReveal when the other three pages got the same footer, and what
      is left is the one thing that really is home's: dismissing the scroll
@@ -889,147 +1093,6 @@ function HomeView({ activeTheme, onNavigate, transitioning }) {
     }
   }, [])
 
-  useEffect(() => {
-    const scrollEl = scrollRef.current
-
-    /* Below `full` this whole effect is skipped and the browser scrolls the
-       element itself. That is not a downgrade so much as a different trade:
-       the eased version below cancels the native scroll and writes scrollTop
-       from a rAF loop every frame, which puts the scroll on the main thread
-       and makes it contend with everything else there. On a device that is
-       already behind, a smooth scroll is the thing you feel being late.
-       Native scroll is handed to the compositor and cannot stutter this way. */
-    if (!scrollEl || motion !== 'full') {
-      return undefined
-    }
-
-    let frame = null
-    let lastFrame = null
-    let target = scrollEl.scrollTop
-    let current = target
-
-    const tick = (timestamp) => {
-      if (lastFrame != null) {
-        reportFrame(timestamp - lastFrame)
-      }
-
-      lastFrame = timestamp
-
-      const distance = target - current
-
-      if (Math.abs(distance) < 0.5) {
-        current = target
-        scrollEl.scrollTop = current
-        frame = null
-        lastFrame = null
-        return
-      }
-
-      current += distance * HOME_SCROLL_EASE
-      scrollEl.scrollTop = current
-      frame = window.requestAnimationFrame(tick)
-    }
-
-    // Picks the easing up from wherever the element actually is, so a native
-    // scroll (a tab-to-link jump) does not leave target behind.
-    const glide = (delta) => {
-      if (frame === null) {
-        current = scrollEl.scrollTop
-        target = current
-      }
-
-      const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight
-      target = Math.min(maxScroll, Math.max(0, target + delta))
-
-      if (frame === null) {
-        lastFrame = null
-        frame = window.requestAnimationFrame(tick)
-      }
-    }
-
-    const handleWheel = (event) => {
-      // The menu's own wheel lock runs first in the capture phase.
-      if (event.defaultPrevented) {
-        return
-      }
-
-      event.preventDefault()
-
-      let delta = event.deltaY
-
-      if (event.deltaMode === 1) {
-        delta *= 16
-      } else if (event.deltaMode === 2) {
-        delta *= scrollEl.clientHeight
-      }
-
-      glide(delta * HOME_SCROLL_SPEED)
-    }
-
-    // Keys route through the same glide, so space / PageDown / arrows do not
-    // snap while the wheel eases.
-    const handleKey = (event) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
-        return
-      }
-
-      const node = event.target
-
-      if (
-        node instanceof HTMLElement &&
-        (node.isContentEditable ||
-          ['INPUT', 'TEXTAREA', 'SELECT'].includes(node.tagName))
-      ) {
-        return
-      }
-
-      const page = scrollEl.clientHeight * 0.88
-      const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight
-      let delta
-
-      switch (event.key) {
-        case 'ArrowDown':
-          delta = 72
-          break
-        case 'ArrowUp':
-          delta = -72
-          break
-        case 'PageDown':
-          delta = page
-          break
-        case 'PageUp':
-          delta = -page
-          break
-        case ' ':
-          delta = event.shiftKey ? -page : page
-          break
-        case 'Home':
-          delta = -maxScroll
-          break
-        case 'End':
-          delta = maxScroll
-          break
-        default:
-          return
-      }
-
-      event.preventDefault()
-      glide(delta)
-    }
-
-    scrollEl.addEventListener('wheel', handleWheel, { passive: false })
-    window.addEventListener('keydown', handleKey)
-
-    return () => {
-      if (frame !== null) {
-        window.cancelAnimationFrame(frame)
-      }
-
-      scrollEl.removeEventListener('wheel', handleWheel)
-      window.removeEventListener('keydown', handleKey)
-    }
-  }, [motion])
-
   // One-shot reveal for the ruled lines, index rows and display type.
   useEffect(() => {
     const scrollEl = scrollRef.current
@@ -1040,7 +1103,12 @@ function HomeView({ activeTheme, onNavigate, transitioning }) {
 
     const nodes = Array.from(scrollEl.querySelectorAll('[data-reveal]'))
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    /* The tier, not the media query this read directly until 2026-12-01.
+       Same answer today -- `still` is only ever set from that query -- but
+       about's copy of this effect already went through the tier, and two
+       reveal observers disagreeing about where the answer comes from is how
+       one of them gets missed next time the tiers change. */
+    if (motion === 'still') {
       nodes.forEach((node) => node.classList.add('is-in'))
       return undefined
     }
@@ -1060,7 +1128,7 @@ function HomeView({ activeTheme, onNavigate, transitioning }) {
     nodes.forEach((node) => observer.observe(node))
 
     return () => observer.disconnect()
-  }, [])
+  }, [motion])
 
   return (
     <section
@@ -1119,6 +1187,8 @@ function ContactView({ activeTheme, phase }) {
   const shutterRef = useRef(null)
   const timelineRef = useRef(null)
   const viewRef = useRef(null)
+
+  useEasedScroll(viewRef)
 
   useEffect(() => {
     lastContactPhotoIndex = photoIndex
@@ -1186,7 +1256,11 @@ function ContactView({ activeTheme, phase }) {
       <div className="page-skin">
         <SectionHeader phase={phase} title="CONTACT" extraClassName="contact-list-header" />
 
-        <div className="contact-body">
+        {/* data-nested-scroll: this keeps an overflow-y for the rare
+            viewport too short for the statement, and useEasedScroll
+            preventDefaults every wheel event on the page, so it has to be
+            told there is a scroller here to hand them to first. */}
+        <div className="contact-body" data-nested-scroll>
           <h2 className="contact-statement">
             Available from February for <span className="contact-keep">front-end</span> work.
           </h2>
@@ -1315,6 +1389,8 @@ function AboutDossier({ entries }) {
 function AboutView({ activeTheme, phase }) {
   const motion = useMotionTier()
   const viewRef = useRef(null)
+
+  useEasedScroll(viewRef)
 
   /* One observer for everything below the name. The page is long enough that
      a load-time animation on the lists would play out a screen below the fold
@@ -1460,6 +1536,9 @@ function ProjectsView({ activeTheme, phase }) {
   const swapTimeoutRef = useRef()
   const swapResetTimeoutRef = useRef()
   const viewRef = useRef(null)
+
+  useEasedScroll(viewRef)
+
   const filteredProjects =
     activeFilter === 'ALL'
       ? projects

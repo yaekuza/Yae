@@ -764,6 +764,43 @@ named `home-*`; they are all `site-footer-*` now.
   design decision and not a performance one. Try it before anything more invasive, and tell Yae
   what it will look like first.
 
+### The eased scroll, on all four pages
+
+Lifted out of HomeView into `useEasedScroll` on 2026-12-01 — *"ensure that all the pages have
+the same smooth scroll as on the home page"*. It was home's alone because home was the only
+page long enough to need it; about scrolled natively, and projects and contact did not scroll
+at all until the footer gave them a reason to.
+
+- **It cancels the native scroll and writes `scrollTop` from a rAF loop**, easing toward a
+  target the wheel moves, and keys route through the same `glide` so space and the arrows do
+  not snap while the wheel eases. `SCROLL_SPEED` 0.85, `SCROLL_EASE` 0.085 — unchanged, and
+  renamed off `HOME_` since they are not home's.
+- **Skipped below the `full` tier**, and that is a trade rather than a downgrade: easing puts
+  the scroll on the main thread where it contends with everything else, and on a device already
+  behind, a smooth scroll is the thing you feel being late. Native scroll goes to the
+  compositor and cannot stutter this way.
+- **Space never becomes a page-down on a focused button or link.** It was a latent bug while
+  only home had this — home's own back-to-top could be clicked *and* page the view down from
+  one keypress. Projects is a page made of buttons, so it would have been obvious there. The
+  arrows still scroll from a focused control, which is what you want.
+- **A nested scroller gets the wheel first, marked with `data-nested-scroll`.** The hook
+  `preventDefault`s every wheel event on the page, so anything scrolling inside it has to be
+  declared or its events vanish. Contact's statement is the only one — it keeps an `overflow-y`
+  against a viewport too short for it. The guard checks the element can actually *take* the
+  scroll before yielding: below 900px that statement is `overflow: visible`, which still
+  reports a `scrollHeight` past its `clientHeight`, and handing the wheel to something that
+  cannot move would drop the event. **Marked with an attribute, not sniffed with
+  `getComputedStyle`** — that is a layout read and wheel events arrive at the mouse's report
+  rate; the computed style is only consulted after the cheap test passes, which is next to
+  never.
+- **Known hole, left alone: BACK TO TOP clicked mid-glide does nothing.** It uses
+  `scrollTo({ behavior: 'smooth' })`, and an active rAF loop writing `scrollTop` cancels that.
+  A second click works, and in practice you have stopped scrolling before you reach the
+  button. Routing it through `glide` would fix it and would also change home's back-to-top
+  feel, which nobody asked for.
+- `reportFrame` is fed by this loop, so the device watchdog now samples all four pages rather
+  than only home.
+
 ## The nav menu
 
 Rebuilt 2026-12-01 — *"i want it to be at all times only the 3 ... size and when hovered or
