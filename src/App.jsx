@@ -38,6 +38,9 @@ const homeEthos =
 const aboutProfile = {
   name: 'JORGE SIMOES',
   role: 'Front-end developer',
+  // Replaces the BASED row the spec sheet used to carry, so the city is still
+  // stated plainly once rather than only being implied by a school's name.
+  place: 'Rotterdam, NL',
   text:
     'I am 18, born in Portugal. I started building for the web because I wanted the things I had in my head to exist, and most of what I know since has come from shipping them badly first. I would rather put out one page that survives being used than five that only look finished.',
   // Earns the photographs being on the page at all. It replaces the old line
@@ -68,16 +71,62 @@ const aboutPhotos = [
     alt: 'The moon breaking through thick cloud.',
   },
 ]
-const aboutFacts = [
-  ['STACK', 'React, Next.js, TypeScript, React Native'],
-  ['LANGUAGES', 'Portuguese, English, Dutch'],
-  ['BASED', 'Rotterdam, NL'],
-]
-const aboutNow = [
-  'Third year at Grafisch Lyceum Rotterdam',
-  'Interning until February',
-  'Learning enough backend to ship on my own',
-  'Bouldering twice a week',
+/* Categorised lists, one item per line, replacing the three-row spec sheet
+   and the separate Now block (2026-12-01). Yae asked for the categories off
+   takuya-oshima.com/en/profile, which is FIELD, SKILL, AWARDS and CONTACT.
+   FIELD and SKILL come over as they are. AWARDS is left out because he has
+   none and an empty category is worse than no category, and CONTACT is its
+   own page here. SPEAKS and NOW carry the content the old blocks held and had
+   nowhere else to go.
+
+   Every item is evidenced by something already in this file -- the four
+   projects' own stack and role rows, or this repo. Nothing here is a skill
+   nobody has shipped with:
+
+     TypeScript   Melograph, MeloStudio, Aria        React Native  Aria
+     JavaScript   YaeType                           Expo          Aria
+     SCSS         Melograph                         Supabase      Aria
+     React        YaeType                           Web Audio     MeloStudio
+     Next.js      YaeType, Melograph                GSAP, Vite    this site
+     Solid.js     MeloStudio                        Git           this repo
+
+   There is deliberately no Design group, which the reference has. Naming
+   Figma or Illustrator here would be inventing one -- ask Yae before adding
+   it. For the same reason FIELD does not claim backend: the NOW list already
+   says he is learning enough to ship on his own, and listing it as a field
+   would both repeat that and overstate it. */
+const aboutDossier = [
+  {
+    label: 'FIELD',
+    items: [
+      'Front-end development',
+      'Interface design',
+      'Motion and interaction',
+      'Mobile apps',
+      'Build and deploy',
+    ],
+  },
+  {
+    label: 'SKILL',
+    groups: [
+      { label: 'Languages', items: ['HTML', 'CSS', 'SCSS', 'JavaScript', 'TypeScript'] },
+      { label: 'Frameworks', items: ['React', 'Next.js', 'React Native', 'Expo', 'Solid.js'] },
+      { label: 'Tools', items: ['Vite', 'GSAP', 'Supabase', 'Web Audio API', 'Git'] },
+    ],
+  },
+  {
+    label: 'SPEAKS',
+    items: ['Portuguese', 'English', 'Dutch'],
+  },
+  {
+    label: 'NOW',
+    items: [
+      'Third year at Grafisch Lyceum Rotterdam',
+      'Interning until February',
+      'Learning enough backend to ship on my own',
+      'Bouldering twice a week',
+    ],
+  },
 ]
 const projects = [
   {
@@ -1109,13 +1158,114 @@ function AboutGallery({ photos, note }) {
   )
 }
 
+/* Label in a narrow left column, items in the right one, and the label column
+   is a fixed width declared once on the container so all four labels line up
+   into a single spine down the left edge -- the same edge SIMOES and the bio
+   sit on. `align-items: baseline` does the vertical alignment, so the label
+   sits on the first item's baseline without anyone computing where that is.
+
+   No bullets, no dashes, no rules between rows. The separation is space and
+   nothing else, which is the whole of what Yae asked for: the dash that used
+   to sit in front of each Now item went on 2026-11-25 for being a bullet in
+   all but name, and a list that needs a rule under every row to be read is a
+   table wearing a costume.
+
+   SKILL's three groups sit side by side rather than as one 15-deep list,
+   which is how the reference does it too. Fifteen items in a single column
+   runs the page about 400px taller for no gain. */
+function AboutDossier({ entries }) {
+  return (
+    <div className="about-dossier">
+      {entries.map((entry) => (
+        <section className="about-entry" key={entry.label} data-reveal>
+          <h3 className="about-entry-label">{entry.label}</h3>
+
+          {entry.groups ? (
+            <div className="about-entry-groups">
+              {entry.groups.map((group) => (
+                <div className="about-group" key={group.label}>
+                  <h4 className="about-group-label">{group.label}</h4>
+
+                  <ul className="about-list">
+                    {group.items.map((item) => (
+                      <li className="about-list-item" key={item}>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <ul className="about-list">
+              {entry.items.map((item) => (
+                <li className="about-list-item" key={item}>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+  )
+}
+
 function AboutView({ phase }) {
+  const motion = useMotionTier()
+  const viewRef = useRef(null)
+
   // Two elements, not one string: the name is set as two stacked lines and the
   // accent sweep is drawn on the second one alone, so it has to be its own box.
   const [firstName, lastName] = aboutProfile.name.split(' ')
 
+  /* The lists used to be two blocks on the first screen, so a load-time
+     keyframe with a delay was enough to stagger them in. Four categories make
+     the page about twice as tall, and that animation would now play out a
+     screen and a half below the fold, finished before anyone saw it. One
+     observer, on the view's own scroller, handles everything marked
+     data-reveal.
+
+     `still` gets the end state immediately rather than no animation, because
+     the start state is opacity: 0 -- skipping the animation without this
+     leaves the whole lower half of the page invisible. */
+  useEffect(() => {
+    const scroller = viewRef.current
+
+    if (!scroller) {
+      return undefined
+    }
+
+    const nodes = Array.from(scroller.querySelectorAll('[data-reveal]'))
+
+    if (motion === 'still') {
+      nodes.forEach((node) => node.classList.add('is-in'))
+      return undefined
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in')
+            observer.unobserve(entry.target)
+          }
+        })
+      },
+      { root: scroller, rootMargin: '0px 0px -8% 0px', threshold: 0.1 },
+    )
+
+    nodes.forEach((node) => observer.observe(node))
+
+    return () => observer.disconnect()
+  }, [motion])
+
   return (
-    <section className={`view-layer about-view page-phase-${phase}`} id="about">
+    <section
+      className={`view-layer about-view page-phase-${phase}`}
+      id="about"
+      ref={viewRef}
+    >
       <SectionHeader phase={phase} title="ABOUT" extraClassName="about-list-header" />
 
       <div className="about-body">
@@ -1125,31 +1275,17 @@ function AboutView({ phase }) {
         </h2>
 
         {/* A sibling of the name rather than a caption under it: grid baseline
-            alignment drops it onto the first line's baseline, out in the slack
-            the short word leaves. DOM order stays name then role. */}
-        <p className="about-role">{aboutProfile.role}</p>
+            alignment drops the wrapper's first baseline -- the role's -- onto
+            the name's first line, out in the slack the short word leaves. DOM
+            order stays name then role. */}
+        <div className="about-meta">
+          <p className="about-role">{aboutProfile.role}</p>
+          <p className="about-place">{aboutProfile.place}</p>
+        </div>
 
         <p className="about-lead">{aboutProfile.text}</p>
 
-        <dl className="about-facts">
-          {aboutFacts.map(([label, value]) => (
-            <div className="about-fact" key={label}>
-              <dt className="about-fact-label">{label}</dt>
-              <dd className="about-fact-value">{value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="about-now">
-          <span className="about-now-label">Now</span>
-          <ul className="about-now-list">
-            {aboutNow.map((item) => (
-              <li className="about-now-item" key={item}>
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <AboutDossier entries={aboutDossier} />
 
         <AboutGallery photos={aboutPhotos} note={aboutProfile.photoNote} />
       </div>

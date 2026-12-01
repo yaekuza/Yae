@@ -241,8 +241,80 @@ Yae has said to publish.
 ## The about page
 
 Content reviewed 2026-11-16, **layout rebuilt 2026-11-25** when Yae asked for "a cooler
-design". Its failure mode is **saying the same four facts three times in three different
-formats**, because the right column looks empty otherwise. Watch for that specifically.
+design", **the lists rebuilt 2026-12-01**. Its failure mode is **saying the same four facts
+three times in three different formats**, because the right column looks empty otherwise.
+Watch for that specifically.
+
+### The dossier (2026-12-01)
+
+Yae sent `https://takuya-oshima.com/en/profile/` and asked to "start over, use what you find
+useful", with "the catgs the same as of this project with the clean smooth and low cortisol
+lists". The reference is uppercase section labels over flat one-item-per-line lists:
+`FIELD`, `SKILL` (sub-grouped Development / Design / Other), `AWARDS`, `CONTACT`.
+
+What replaced what: the three-row spec sheet pushed down column 2 and the separate `Now`
+block below the bio are **both gone**, into four categorised entries spanning the full page
+width below the bio. `.about-facts`, `.about-fact`, `.about-fact-label`, `.about-fact-value`,
+`.about-now`, `.about-now-label`, `.about-now-list` and `.about-now-item` are all deleted —
+don't look for them.
+
+- **The categories are `FIELD`, `SKILL`, `SPEAKS`, `NOW`.** `FIELD` and `SKILL` come over
+  from the reference verbatim because he asked for the same categories. **`SKILL` singular
+  is the reference's convention, not English usage** — he was told, and it is a one-line
+  change to `STACK` if he wants it. `AWARDS` is left out because he has none and an empty
+  category is worse than no category; `CONTACT` is its own page here. `SPEAKS` and `NOW`
+  carry the content the deleted blocks held.
+- **Every item is evidenced by something already in `App.jsx`** — the four projects' own
+  `STACK` / `ROLE` rows, or this repo. The mapping is in a comment over `aboutDossier`.
+  **Nothing in those lists is a skill nobody has shipped with, and it has to stay that way.**
+- **There is deliberately no Design sub-group**, which the reference has. Naming Figma or
+  Illustrator would be inventing one. **Ask him before adding it** — he is a photographer, so
+  Lightroom is plausible, which is exactly why guessing is not good enough.
+- **`FIELD` does not claim backend.** The `NOW` list already says he is learning enough to
+  ship on his own; listing it as a field would repeat that and overstate it at the same time.
+- **What makes the lists calm is nothing you add.** No bullets, no dashes, no rules between
+  rows, no boxes. The only separator anywhere in the dossier is space. Hierarchy is carried
+  by case, tracking and brightness — never by weight or lines. The two levers doing the work
+  are `line-height: 1.88` on `.about-list-item` (it was 1.35 as a spec sheet, where the rows
+  read as a paragraph that happened to be short) and a single fixed-width label column.
+- **The label column is `clamp(66px, 8.6vw, 132px)`, declared once on `.about-dossier`.** All
+  four labels stack into one spine on the left edge — the same edge `SIMOES` and the bio sit
+  on. **It is not `auto` on purpose**: `auto` would size to the widest label and silently
+  re-align the whole page if a category were renamed.
+- **`.about-entry` is `align-items: baseline`**, so the category label sits on the first
+  item's baseline with no magic top offset. For `SKILL` the content's first baseline is its
+  group labels', which is where that label belongs anyway. Same device as the role on the
+  name's baseline — let the browser find it.
+- **`SKILL`'s three groups sit side by side**, as they do on the reference. Fifteen items in
+  one column runs the page about 400px taller and reads as a wall. `minmax(0, 1fr)` columns
+  plus `min-width: 0` on `.about-group` and `.about-list`, because a grid item defaults to
+  `min-width: auto` and "Web Audio API" would otherwise widen its own third.
+- **Two label levels, separated by case and face, not brightness.** Category labels are mono
+  caps tracked `0.16em` at 0.42 white; group labels are sans sentence case at 0.34 white. Two
+  labels a few percent apart in opacity are just two illegible labels.
+- **Everything below the bio reveals on scroll, not on load.** The page is now about twice as
+  tall, and the old load-time keyframes with delays would have played out a screen and a half
+  below the fold and finished before anyone saw them. One `IntersectionObserver` in
+  `AboutView`, rooted on the view's own scroller, picks up everything marked `data-reveal`.
+  The stagger sits on `.about-list-item` and not on the entry, because an entry scrolled into
+  view on its own would otherwise wait out its own stagger before showing anything.
+  **At the `still` tier the observer adds `.is-in` to everything immediately** — these
+  elements start at `opacity: 0`, so skipping the reveal rather than completing it would
+  leave the lower half of the page invisible. The reduced-motion block kills their
+  transitions for the same reason.
+- **`.about-role` is no longer the grid item — `.about-meta` wraps it.** Grid baseline
+  alignment uses a box's *first* baseline, which is still the role's, so the role lands on
+  the name's first line exactly as before and nothing has to compute it.
+- **`.about-place` (`Rotterdam, NL`) replaces the `BASED` spec row**, at 0.32 white behind
+  the role's 0.5. Net count of the city on the page is unchanged — don't also put it in the
+  bio.
+- **The 900px block puts the label above its list.** The desktop label column is 8.6vw,
+  about 30px on a phone — narrower than the word SPEAKS, so the spine stops being a spine and
+  starts being a wrap. `SKILL`'s groups stack there too, and `.about-list-item` drops to
+  `line-height: 1.72`.
+- **Nothing bottom-most enters downward.** The gallery is last and its photographs reveal on
+  opacity alone. The dossier entries rise 8px, which is only safe because they are never the
+  bottom-most thing and this page always scrolls now.
 
 - **The name is the layout, not a headline** (2026-11-25). What it replaced: a big name, a
   role caption under it, then a 7fr/5fr split with the bio left and a spec sheet right,

@@ -781,17 +781,22 @@
    over a 7fr/5fr split with the bio left and a spec sheet right, both columns
    starting on the same y and both getting a hairline at the same height. That
    is the textbook about page, and a layout that obeys every rule reads as
-   machine-made. Now the name runs two lines at display scale and everything
-   else hangs off it: the role sits out on the rag the short word leaves, the
-   bio sits under it against the left gutter, the spec rows are pushed well
-   down the right so the two columns share no top edge, and the Now list drops
-   below both. The page ends on the Now list.
+   machine-made. The name runs two lines at display scale and everything else
+   hangs off it: the role and the city sit out on the rag the short word
+   leaves, and the bio sits under the name against the left gutter.
+   Below that, from 2026-12-01, the dossier spans both columns -- four
+   categorised lists on a single label spine -- and then the photographs. The
+   three-row spec sheet pushed down column 2 and the separate Now block are
+   both gone into it.
    The row of GitHub / LinkedIn / CV icons that used to sit under everything
    was deleted on 2026-11-16: third copy of the same links, a generic brand
    icon set, and the source of the entry-animation scrollbar flash, since it
    was the bottom-most element in a scroll container and about-block-in
-   arrives from 16px below. Whatever ends up bottom-most here has to enter
-   upward for that reason -- see .about-now.
+   arrives from 16px below.
+   Nothing bottom-most enters downward now for that reason: the gallery is
+   last and its photographs reveal on opacity alone. The dossier entries do
+   rise 8px, which is safe only because they are never the bottom-most thing
+   and this page always scrolls.
    --------------------------------------------------------------------------- */
 
 .about-body {
@@ -858,19 +863,38 @@
   animation: about-name-line 1150ms cubic-bezier(0.16, 1, 0.3, 1) 600ms both;
 }
 
-.about-role {
+/* The wrapper is the grid item, not the role itself, so the role and the
+   place stack. Grid baseline alignment uses a box's FIRST baseline, which is
+   the role's, so the role still lands on the name's first line exactly as it
+   did when it was the grid item -- nothing has to compute where that is. */
+.about-meta {
   grid-column: 2;
   grid-row: 1;
   align-self: baseline;
   justify-self: start;
+  display: grid;
+  gap: clamp(6px, 0.9vh, 10px);
+  animation: about-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 260ms both;
+}
+
+.about-role,
+.about-place {
   margin: 0;
-  color: rgba(255, 255, 255, 0.5);
   font-family: var(--font-mono);
   font-size: clamp(10px, 0.78vw, 12px);
   letter-spacing: 0.2em;
   white-space: nowrap;
   text-transform: uppercase;
-  animation: about-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 260ms both;
+}
+
+.about-role {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Behind the role, because it answers a smaller question. It carries the city
+   the deleted BASED row used to, which is why it is not also in the bio. */
+.about-place {
+  color: rgba(255, 255, 255, 0.32);
 }
 
 .about-lead {
@@ -890,86 +914,153 @@
   animation: about-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
 }
 
-/* Pushed a long way down its column on purpose. Sharing a top edge with the
-   bio is what made the original version read as a two-column form, and this
-   margin is the single thing keeping the two halves off the same line. */
-.about-facts {
-  grid-column: 2;
-  grid-row: 2;
-  min-width: 0;
-  max-width: 30ch;
-  justify-self: end;
-  margin-top: clamp(52px, 13vh, 168px);
-  display: grid;
-  gap: clamp(11px, 1.6vh, 18px);
-  animation: about-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
-}
+/* ---------------------------------------------------------------------------
+   The dossier (2026-12-01). Four categorised lists, after Yae pointed at
+   takuya-oshima.com/en/profile and asked for "the same categories with the
+   clean smooth and low cortisol lists". It replaces a three-row spec sheet
+   pushed down the right-hand column and a separate Now block below the bio.
 
-/* Labels right, values left, so the gap between them is a spine the three
-   rows hang on. The hairline box this used to sit in is gone: three bordered
-   rows in a narrow column is a card, and cards are banned here. */
-.about-fact {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  align-items: baseline;
-  gap: clamp(14px, 1.7vw, 28px);
-}
+   What makes a list calm is nothing you add. There are no bullets, no
+   dashes, no rules between rows and no boxes: the only separator anywhere in
+   here is space, and the hierarchy is carried by case, tracking and
+   brightness instead of by weight or lines. The two things that do the work
+   are a line-height near 1.9, so every row has air above and below it, and a
+   single fixed-width label column, so all four labels stack into one spine
+   down the left edge -- the same edge SIMOES and the bio already sit on.
 
-.about-fact-label {
-  color: rgba(255, 255, 255, 0.4);
-  font-family: var(--font-mono);
-  font-size: clamp(9px, 0.68vw, 11px);
-  letter-spacing: 0.16em;
-  white-space: nowrap;
-  text-align: right;
-}
+   The label column is a clamp and not `auto` on purpose. `auto` would size
+   it to the widest label and quietly re-align the whole page if a category
+   were ever renamed.
+   --------------------------------------------------------------------------- */
 
-.about-fact-value {
-  color: rgba(255, 255, 255, 0.86);
-  font-family: var(--font-sans);
-  font-size: clamp(12px, 0.92vw, 16px);
-  font-weight: 400;
-  line-height: 1.35;
-  text-rendering: geometricPrecision;
-}
-
-/* Bottom-most child of a scroll container, so it enters from ABOVE. A
-   downward entry here extends the scroll range for the length of the
-   animation and flashes a scrollbar on load; overflow past the top of a
-   scroller is not scrollable, so an upward one cannot. */
-.about-note {
-  max-width: 44ch;
-  margin: clamp(38px, 7vh, 92px) 0 0;
-  color: rgba(255, 255, 255, 0.72);
-  font-family: var(--font-sans);
-  font-size: clamp(14px, 1.02vw, 18px);
-  font-weight: 400;
-  line-height: 1.55;
-  text-rendering: geometricPrecision;
-  animation: about-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 460ms both;
-}
-
-.about-now {
-  grid-column: 1;
+.about-dossier {
+  --about-label-col: clamp(66px, 8.6vw, 132px);
+  grid-column: 1 / -1;
   grid-row: 3;
-  margin-top: clamp(42px, 8vh, 112px);
-  animation: contact-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 540ms both;
+  min-width: 0;
+  margin-top: clamp(46px, 8.5vh, 118px);
+  display: grid;
+  row-gap: clamp(42px, 7.4vh, 104px);
 }
 
-.about-now-label {
-  display: block;
-  margin-bottom: clamp(10px, 1.6vh, 16px);
-  color: rgba(255, 255, 255, 0.4);
+/* Baseline, so the label sits on the first item's baseline without a magic
+   top offset. For SKILL the content's first baseline is its group labels',
+   which is where that category's label belongs anyway. */
+.about-entry {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: var(--about-label-col) minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: clamp(18px, 3.2vw, 60px);
+}
+
+/* The spine. Mono, uppercase and tracked out, which is this site's label
+   voice everywhere else; it reads as the stronger of the two label levels
+   through case and tracking rather than by being brighter than the items it
+   introduces. */
+.about-entry-label {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.42);
   font-family: var(--font-mono);
   font-size: clamp(9px, 0.68vw, 11px);
+  font-weight: 400;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+  opacity: 0;
+  transition: opacity 620ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.about-now-list {
-  list-style: none;
+.about-entry.is-in .about-entry-label {
+  opacity: 1;
+}
+
+/* SKILL's three groups side by side. Fifteen items in one column runs the
+   page about 400px taller and reads as a wall; the reference splits them the
+   same way. minmax(0, 1fr) rather than auto so the three columns are equal
+   and the longest item cannot widen its own group. */
+.about-entry-groups {
+  min-width: 0;
   display: grid;
-  gap: clamp(7px, 1.1vh, 12px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(18px, 2.8vw, 54px);
+}
+
+/* Sentence case and the sans, against the category label's tracked-out mono
+   caps. Separated by case and face, not by brightness -- two label levels a
+   few percent apart in opacity are just two illegible labels. */
+.about-group-label {
+  margin: 0 0 clamp(8px, 1.3vh, 14px);
+  color: rgba(255, 255, 255, 0.34);
+  font-family: var(--font-sans);
+  font-size: clamp(12px, 0.86vw, 15px);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-rendering: geometricPrecision;
+  opacity: 0;
+  transition: opacity 620ms cubic-bezier(0.16, 1, 0.3, 1) 90ms;
+}
+
+.about-entry.is-in .about-group-label {
+  opacity: 1;
+}
+
+/* min-width: 0 on both, because a grid item defaults to min-width: auto and
+   will refuse to shrink below its longest unbreakable word. Without it
+   "Web Audio API" could push its own third of the SKILL row wider than the
+   1fr it was given. */
+.about-group {
+  min-width: 0;
+}
+
+.about-list {
+  min-width: 0;
+  list-style: none;
+}
+
+/* 1.88 is the whole trick. At 1.35 these were a block of text that happened
+   to be short; at 1.88 each row is its own line with air around it and the
+   eye stops between them. */
+.about-list-item {
+  color: rgba(255, 255, 255, 0.68);
+  font-family: var(--font-sans);
+  font-size: clamp(14px, 1vw, 18px);
+  font-weight: 400;
+  line-height: 1.88;
+  text-rendering: geometricPrecision;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition:
+    opacity 700ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.about-entry.is-in .about-list-item {
+  opacity: 1;
+  transform: none;
+}
+
+/* Row by row rather than all at once, and the delays sit on the items rather
+   than on the entries: an entry scrolled into view on its own would otherwise
+   wait out its own stagger before showing anything. Five is every list's
+   longest, and nth-child beyond it would be dead weight. */
+.about-list-item:nth-child(1) {
+  transition-delay: 60ms;
+}
+
+.about-list-item:nth-child(2) {
+  transition-delay: 120ms;
+}
+
+.about-list-item:nth-child(3) {
+  transition-delay: 180ms;
+}
+
+.about-list-item:nth-child(4) {
+  transition-delay: 240ms;
+}
+
+.about-list-item:nth-child(5) {
+  transition-delay: 300ms;
 }
 
 /* ---------------------------------------------------------------------------
@@ -995,6 +1086,13 @@
   padding-bottom: clamp(48px, 10vh, 130px);
 }
 
+/* Was a load-time keyframe with a 460ms delay, from when it sat on the first
+   screen. The dossier put it most of a page further down, so it reveals on
+   scroll with everything else below the bio.
+   There was a second, identical .about-note rule higher up the file -- the
+   leftover of an earlier layout. Same specificity, so the two were being
+   merged property by property and only the first one's animation survived.
+   One rule now. */
 .about-note {
   max-width: 44ch;
   margin: 0 0 clamp(26px, 5vh, 64px);
@@ -1004,7 +1102,16 @@
   font-weight: 400;
   line-height: 1.55;
   text-rendering: geometricPrecision;
-  animation: about-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 460ms both;
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 760ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 760ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.about-note.is-in {
+  opacity: 1;
+  transform: none;
 }
 
 /* No will-change here. It used to carry one, which force-promoted a single
@@ -1079,18 +1186,6 @@
   .about-gallery .about-photo.is-in:hover img {
     opacity: 1;
   }
-}
-
-/* Sits behind the spec sheet at 0.6 against its 0.86: two blocks of the same
-   size and brightness in one column read as a single grey mass. The 8x1px
-   dash that used to mark each item went on 2026-11-25 with the site's other
-   separator glyphs -- it was a bullet in all but name. */
-.about-now-item {
-  color: rgba(255, 255, 255, 0.6);
-  font-family: var(--font-sans);
-  font-size: clamp(13px, 0.95vw, 17px);
-  line-height: 1.35;
-  text-rendering: geometricPrecision;
 }
 
 .project-back {
@@ -2591,12 +2686,28 @@ button.contact-figure {
     animation: none;
   }
 
-  /* gsap clears these on mount too, but not before first paint. */
+  /* Was a gsap.set in an effect, which ran after the first paint and so
+     flashed the covered state at exactly the people who asked for no
+     motion. The animation is CSS now, so cancelling it here is enough and
+     the bars are already clear on the first frame. */
   .contact-shutter span {
+    animation: none;
     transform: scaleY(0);
   }
 
   .contact-figure {
+    transition: none;
+  }
+
+  /* These all start at opacity: 0 and are revealed by a class, so the class
+     has to arrive without a transition rather than the reveal being skipped
+     -- skipping it would leave the whole lower half of the about page
+     invisible. AboutView adds .is-in to everything at once at this tier. */
+  .about-entry-label,
+  .about-group-label,
+  .about-list-item,
+  .about-note,
+  .about-photo {
     transition: none;
   }
 }
@@ -2630,13 +2741,14 @@ button.contact-figure {
   }
 
   /* One column, four rows: the name, then the role under it, then the facts,
-     then Now. The role cannot stay on the name's baseline here -- there is no
-     slack beside a word set at 13vw -- so it drops to its own row. */
+     then the photographs. The role cannot stay on the name's baseline here --
+     there is no slack beside a word set at 13vw -- so it drops to its own
+     row. */
   .about-body {
     height: auto;
     min-height: 100%;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(6, min-content);
+    grid-template-rows: repeat(5, min-content);
     align-content: safe start;
     row-gap: 0;
   }
@@ -2647,7 +2759,7 @@ button.contact-figure {
     grid-row: 1;
   }
 
-  .about-role {
+  .about-meta {
     grid-column: 1;
     grid-row: 2;
     margin-top: clamp(12px, 1.8vh, 18px);
@@ -2660,27 +2772,30 @@ button.contact-figure {
     margin-top: clamp(22px, 3.4vh, 36px);
   }
 
-  .about-facts {
+  /* Label above its list rather than beside it. The desktop label column is
+     8.6vw, which on a phone is about 30px -- narrower than the word SPEAKS,
+     so the spine stops being a spine and starts being a wrap. */
+  .about-dossier {
     grid-column: 1;
     grid-row: 4;
-    max-width: 100%;
-    justify-self: stretch;
-    margin-top: clamp(26px, 4vh, 40px);
+    margin-top: clamp(30px, 5vh, 46px);
+    row-gap: clamp(32px, 5.4vh, 52px);
   }
 
-  .about-fact {
+  .about-entry {
     grid-template-columns: minmax(0, 1fr);
-    gap: 5px;
+    row-gap: clamp(8px, 1.4vh, 14px);
   }
 
-  .about-fact-label {
-    text-align: left;
+  /* One group under the next. Three columns of five short items at a third of
+     a phone's width wraps nearly every one of them onto two lines. */
+  .about-entry-groups {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: clamp(18px, 3vh, 28px);
   }
 
-  .about-now {
-    grid-column: 1;
-    grid-row: 5;
-    margin-top: clamp(26px, 4vh, 40px);
+  .about-list-item {
+    line-height: 1.72;
   }
 
   /* Two across rather than four: a quarter of a phone's width is a thumbnail,
@@ -2688,7 +2803,7 @@ button.contact-figure {
      read as misalignment rather than rhythm. */
   .about-gallery-band {
     grid-column: 1;
-    grid-row: 6;
+    grid-row: 5;
     margin-top: clamp(34px, 6vh, 56px);
     padding-bottom: clamp(26px, 4vh, 44px);
   }
