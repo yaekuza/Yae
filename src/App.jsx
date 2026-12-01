@@ -11,10 +11,6 @@ import { loadGsap, prefetchGsap } from './motion.js'
 import blueLogo from './assets/bluelogo.png'
 import orangeLogo from './assets/orangelogo.png'
 import pinkLogo from './assets/pinklogo.png'
-import bowlShot from './assets/bowl.avif'
-import towerShot from './assets/tower.avif'
-import blockShot from './assets/block.avif'
-import cloudmoonShot from './assets/cloudmoon.avif'
 import darkpoolShot from './assets/darkpool.avif'
 import stepsShot from './assets/steps.avif'
 
@@ -38,63 +34,18 @@ const homeEthos =
 const aboutProfile = {
   name: 'JORGE SIMOES',
   role: 'Front-end developer',
-  // Replaces the BASED row the spec sheet used to carry, so the city is still
-  // stated plainly once rather than only being implied by a school's name.
   place: 'Rotterdam, NL',
-  text:
-    'I am 18, born in Portugal. I started building for the web because I wanted the things I had in my head to exist, and most of what I know since has come from shipping them badly first. I would rather put out one page that survives being used than five that only look finished.',
-  // Earns the photographs being on the page at all. It replaces the old line
-  // about the contact page, which was true when contact was the only place
-  // they appeared.
-  photoNote:
-    'The photographs are mine. Nearly all of them are taken at night, which is when buildings and weather are worth stopping for.',
+  /* Three paragraphs rather than one block, which is the reference's rhythm:
+     a one-line fact, then the why, then the standard. Same words as the
+     single paragraph they came from -- it is still my draft in his voice and
+     still wants his edit. */
+  paragraphs: [
+    'I am 18, born in Portugal.',
+    'I started building for the web because I wanted the things I had in my head to exist, and most of what I know since has come from shipping them badly first.',
+    'I would rather put out one page that survives being used than five that only look finished.',
+  ],
 }
 
-// Yae's own photographs, converted from the originals in src/assets2 at 1400px.
-// Night, structure and sky. Four, not five, and all 3:4 portrait: they sit in a
-// single row at one width, so one odd ratio would leave a ragged edge.
-const aboutPhotos = [
-  {
-    src: bowlShot,
-    alt: 'A sunken concrete basin lit from above, two figures standing at its rim.',
-  },
-  {
-    src: towerShot,
-    alt: 'A dark glass tower at night above a lit street.',
-  },
-  {
-    src: blockShot,
-    alt: 'An apartment block under heavy night cloud, lit by a single street lamp.',
-  },
-  {
-    src: cloudmoonShot,
-    alt: 'The moon breaking through thick cloud.',
-  },
-]
-/* Categorised lists, one item per line, replacing the three-row spec sheet
-   and the separate Now block (2026-12-01). Yae asked for the categories off
-   takuya-oshima.com/en/profile, which is FIELD, SKILL, AWARDS and CONTACT.
-   FIELD and SKILL come over as they are. AWARDS is left out because he has
-   none and an empty category is worse than no category, and CONTACT is its
-   own page here. SPEAKS and NOW carry the content the old blocks held and had
-   nowhere else to go.
-
-   Every item is evidenced by something already in this file -- the four
-   projects' own stack and role rows, or this repo. Nothing here is a skill
-   nobody has shipped with:
-
-     TypeScript   Melograph, MeloStudio, Aria        React Native  Aria
-     JavaScript   YaeType                           Expo          Aria
-     SCSS         Melograph                         Supabase      Aria
-     React        YaeType                           Web Audio     MeloStudio
-     Next.js      YaeType, Melograph                GSAP, Vite    this site
-     Solid.js     MeloStudio                        Git           this repo
-
-   There is deliberately no Design group, which the reference has. Naming
-   Figma or Illustrator here would be inventing one -- ask Yae before adding
-   it. For the same reason FIELD does not claim backend: the NOW list already
-   says he is learning enough to ship on his own, and listing it as a field
-   would both repeat that and overstate it. */
 const aboutDossier = [
   {
     label: 'FIELD',
@@ -1001,215 +952,15 @@ function ContactView({ phase }) {
   )
 }
 
-/* The photographs sit in one row at one width, so the only thing that varies
-   is how far down each one starts (--drop) and how far it travels on scroll
-   (--drift). That is the home work section's rule: Yae called per-image width
-   variation "much too messy" on 2026-11-16 and it is no truer here.
-
-   Both scroll and pointer go through ONE rAF tick. The first version called
-   two gsap quickTo setters straight out of pointermove, which fires at the
-   mouse's poll rate -- up to 1000Hz -- and that plus a force-promoted layer
-   holding every full-size photograph is what made the whole site feel laggy.
-
-   Parallax is a function of scroll PROGRESS, not scrollTop or any measured
-   position: progress is 0..1 whatever the page height, so travel is bounded
-   by --drift, nothing is re-measured on resize, and nothing is read back from
-   an element gsap is mid-transform on. */
-function AboutGallery({ photos, note }) {
-  const motion = useMotionTier()
-  const wrapRef = useRef(null)
-
-  useEffect(() => {
-    const wrap = wrapRef.current
-
-    if (!wrap) {
-      return undefined
-    }
-
-    const scroller = wrap.closest('.about-view')
-
-    if (!scroller) {
-      return undefined
-    }
-
-    const figures = Array.from(wrap.querySelectorAll('.about-photo'))
-
-    // Reveal is opacity only. gsap owns these elements' transforms below, so a
-    // CSS entry animation that also moved them would fight it every frame.
-    const reveal = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-in')
-            reveal.unobserve(entry.target)
-          }
-        })
-      },
-      { root: scroller, rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
-    )
-
-    figures.forEach((figure) => reveal.observe(figure))
-
-    /* Below `full` the photographs still reveal, they just stop moving. The
-       drift and the lean are the two per-frame costs on this page and they
-       are both decoration -- a photograph that arrives without sliding is
-       not a worse photograph. */
-    if (motion !== 'full') {
-      return () => reveal.disconnect()
-    }
-
-    // The composition lives in the stylesheet, including how far each figure
-    // travels, so this reads it rather than keeping a second copy.
-    const drift = figures.map(
-      (figure) => parseFloat(getComputedStyle(figure).getPropertyValue('--drift')) || 0,
-    )
-
-    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches
-
-    /* gsap arrives asynchronously, so everything below it is wired up inside
-       the then() and `teardown` is what the effect's cleanup actually calls.
-       Until the chunk lands the photographs still reveal -- that is the
-       observer above, which does not need gsap -- they just do not drift. */
-    let teardown = () => reveal.disconnect()
-    let live = true
-
-    loadGsap().then((gsap) => {
-      if (!live) {
-        return
-      }
-
-      const moveY = figures.map((figure) =>
-        gsap.quickTo(figure, 'y', { duration: 0.5, ease: 'power2.out' }),
-      )
-
-      const leanX = fine
-        ? gsap.quickTo(wrap, 'x', { duration: 1.1, ease: 'power3.out' })
-        : null
-      const leanY = fine
-        ? gsap.quickTo(wrap, 'y', { duration: 1.1, ease: 'power3.out' })
-        : null
-
-      let frame = null
-      let pointerX = 0
-      let pointerY = 0
-      let pointerDirty = false
-
-      let lastFrame = null
-
-      const tick = (timestamp) => {
-        frame = null
-
-        /* Reported like the home scroll and the garden are. This loop is
-           driven by scroll events rather than running continuously, so the
-           gaps between bursts are long -- the watchdog discards anything over
-           400ms and clears its window, so only a sustained run of real frames
-           during a real scroll can count. */
-        if (lastFrame != null) {
-          reportFrame(timestamp - lastFrame)
-        }
-
-        lastFrame = timestamp
-
-        const range = scroller.scrollHeight - scroller.clientHeight
-        const progress = range > 0 ? scroller.scrollTop / range : 0
-        figures.forEach((figure, i) => moveY[i]((progress - 0.5) * drift[i]))
-
-        if (pointerDirty && leanX) {
-          pointerDirty = false
-          leanX(pointerX * -14)
-          leanY(pointerY * -8)
-        }
-      }
-
-      const request = () => {
-        if (frame === null) {
-          frame = window.requestAnimationFrame(tick)
-        }
-      }
-
-      // Pointer lean, mouse only: pointermove fires for touch as well, and a
-      // gallery that jumps under a finger is worse than one that sits still.
-      const onMove = (event) => {
-        pointerX = (event.clientX / (window.innerWidth || 1)) * 2 - 1
-        pointerY = (event.clientY / (window.innerHeight || 1)) * 2 - 1
-        pointerDirty = true
-        request()
-      }
-
-      tick()
-      scroller.addEventListener('scroll', request, { passive: true })
-
-      if (fine) {
-        window.addEventListener('pointermove', onMove, { passive: true })
-      }
-
-      teardown = () => {
-        reveal.disconnect()
-
-        if (frame !== null) {
-          window.cancelAnimationFrame(frame)
-        }
-
-        scroller.removeEventListener('scroll', request)
-
-        if (fine) {
-          window.removeEventListener('pointermove', onMove)
-        }
-
-        /* killTweensOf stops the tweens but leaves the last transform they
-           wrote on the element. On unmount that does not matter, but this
-           effect also tears down when the device is demoted mid-scroll, and
-           there the figures would freeze wherever the drift had them. */
-        figures.forEach((figure) => {
-          gsap.killTweensOf(figure)
-          gsap.set(figure, { clearProps: 'transform' })
-        })
-
-        gsap.killTweensOf(wrap)
-        gsap.set(wrap, { clearProps: 'transform' })
-      }
-    })
-
-    return () => {
-      live = false
-      teardown()
-    }
-  }, [motion])
-
-  return (
-    <section className="about-gallery-band">
-      {/* Reveals with the dossier rather than on load: AboutView's observer
-          picks up everything marked data-reveal inside the view. */}
-      <p className="about-note" data-reveal>
-        {note}
-      </p>
-
-      <div className="about-gallery" ref={wrapRef}>
-        {photos.map((photo) => (
-          <figure className="about-photo" key={photo.src}>
-            <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
-          </figure>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-/* Label in a narrow left column, items in the right one, and the label column
-   is a fixed width declared once on the container so all four labels line up
-   into a single spine down the left edge -- the same edge SIMOES and the bio
-   sit on. `align-items: baseline` does the vertical alignment, so the label
-   sits on the first item's baseline without anyone computing where that is.
+/* Category left at display size, items right and small. The label column is
+   declared once on .about-body and used by both this and the bio above, so
+   the bio's left edge and every list's left edge are the same line.
 
    No bullets, no dashes, no rules between rows. The separation is space and
    nothing else, which is the whole of what Yae asked for: the dash that used
    to sit in front of each Now item went on 2026-11-25 for being a bullet in
    all but name, and a list that needs a rule under every row to be read is a
-   table wearing a costume.
-
-   SKILL's three groups sit side by side rather than as one 15-deep list,
-   which is how the reference does it too. Fifteen items in a single column
-   runs the page about 400px taller for no gain. */
+   table wearing a costume. */
 function AboutDossier({ entries }) {
   return (
     <div className="about-dossier">
@@ -1252,24 +1003,26 @@ function AboutDossier({ entries }) {
   )
 }
 
+/* Rebuilt from nothing 2026-12-01, at Yae's second asking. The first attempt
+   kept the stacked display name, the two-column bio composition and the
+   photographs and only replaced the middle, which is not what "start over"
+   meant.
+
+   What the page is now, top to bottom: the ABOUT rule, the name and its two
+   caption lines centred, a long drop, the bio, another long drop, then the
+   four categories. One label column down the left that the bio and every
+   list share, and nothing else. No photographs. */
 function AboutView({ phase }) {
   const motion = useMotionTier()
   const viewRef = useRef(null)
 
-  // Two elements, not one string: the name is set as two stacked lines and the
-  // accent sweep is drawn on the second one alone, so it has to be its own box.
-  const [firstName, lastName] = aboutProfile.name.split(' ')
-
-  /* The lists used to be two blocks on the first screen, so a load-time
-     keyframe with a delay was enough to stagger them in. Four categories make
-     the page about twice as tall, and that animation would now play out a
-     screen and a half below the fold, finished before anyone saw it. One
-     observer, on the view's own scroller, handles everything marked
-     data-reveal.
+  /* One observer for everything below the name. The page is long enough that
+     a load-time animation on the lists would play out a screen below the fold
+     and finish before anyone saw it.
 
      `still` gets the end state immediately rather than no animation, because
      the start state is opacity: 0 -- skipping the animation without this
-     leaves the whole lower half of the page invisible. */
+     would leave most of the page invisible. */
   useEffect(() => {
     const scroller = viewRef.current
 
@@ -1307,28 +1060,27 @@ function AboutView({ phase }) {
       id="about"
       ref={viewRef}
     >
-      <SectionHeader phase={phase} title="ABOUT" extraClassName="about-list-header" />
+      {/* No extraClassName: .about-list-header matched no rule and never had
+          one, the same dead attribute .hero-logo was. SectionHeader defaults
+          it to '' and filters it out. */}
+      <SectionHeader phase={phase} title="ABOUT" />
 
       <div className="about-body">
-        <h2 className="about-name">
-          <span className="about-name-word">{firstName}</span>
-          <span className="about-name-word is-last">{lastName}</span>
-        </h2>
-
-        {/* A sibling of the name rather than a caption under it: grid baseline
-            alignment drops the wrapper's first baseline -- the role's -- onto
-            the name's first line, out in the slack the short word leaves. DOM
-            order stays name then role. */}
-        <div className="about-meta">
+        <header className="about-head">
+          <h2 className="about-name">{aboutProfile.name}</h2>
           <p className="about-role">{aboutProfile.role}</p>
           <p className="about-place">{aboutProfile.place}</p>
+        </header>
+
+        <div className="about-lead" data-reveal>
+          {aboutProfile.paragraphs.map((paragraph) => (
+            <p className="about-lead-para" key={paragraph}>
+              {paragraph}
+            </p>
+          ))}
         </div>
 
-        <p className="about-lead">{aboutProfile.text}</p>
-
         <AboutDossier entries={aboutDossier} />
-
-        <AboutGallery photos={aboutPhotos} note={aboutProfile.photoNote} />
       </div>
     </section>
   )

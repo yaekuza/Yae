@@ -240,211 +240,152 @@ Yae has said to publish.
 
 ## The about page
 
-Content reviewed 2026-11-16, **layout rebuilt 2026-11-25** when Yae asked for "a cooler
-design", **the lists rebuilt 2026-12-01**. Its failure mode is **saying the same four facts
-three times in three different formats**, because the right column looks empty otherwise.
-Watch for that specifically.
+**Rebuilt from nothing on 2026-12-01**, at Yae's second asking. He had said "start over" on
+2026-11-30; I kept the stacked display name, the two-column bio composition and the
+photographs and only replaced the middle, and he came back with *"i asked you specifically
+to restart completely on that page. as in remove the fotos the whole layout is ruined"*.
+**"Start over" means the page, not the section you think is wrong.**
 
-### The dossier (2026-12-01)
+Everything below is the page as it now stands. The history of what it replaced is at the
+end, because the mistakes are the useful part.
 
-Yae sent `https://takuya-oshima.com/en/profile/` and asked to "start over, use what you find
-useful", with "the catgs the same as of this project with the clean smooth and low cortisol
-lists". The reference is uppercase section labels over flat one-item-per-line lists:
-`FIELD`, `SKILL` (sub-grouped Development / Design / Other), `AWARDS`, `CONTACT`.
+### What the page is
 
-What replaced what: the three-row spec sheet pushed down column 2 and the separate `Now`
-block below the bio are **both gone**, into four categorised entries spanning the full page
-width below the bio. `.about-facts`, `.about-fact`, `.about-fact-label`, `.about-fact-value`,
-`.about-now`, `.about-now-label`, `.about-now-list` and `.about-now-item` are all deleted —
-don't look for them.
+Top to bottom, and that is the whole of it:
 
-- **The categories are `FIELD`, `SKILL`, `SPEAKS`, `NOW`.** `FIELD` and `SKILL` come over
-  from the reference verbatim because he asked for the same categories. **`SKILL` singular
-  is the reference's convention, not English usage** — he was told, and it is a one-line
-  change to `STACK` if he wants it. `AWARDS` is left out because he has none and an empty
-  category is worse than no category; `CONTACT` is its own page here. `SPEAKS` and `NOW`
-  carry the content the deleted blocks held.
-- **Every item is evidenced by something already in `App.jsx`** — the four projects' own
-  `STACK` / `ROLE` rows, or this repo. The mapping is in a comment over `aboutDossier`.
-  **Nothing in those lists is a skill nobody has shipped with, and it has to stay that way.**
+1. the `ABOUT` title and its rule (`SectionHeader`, same as projects and contact)
+2. the name, centred, with the role and the city under it
+3. a long drop
+4. the bio, three short paragraphs
+5. a long drop
+6. `FIELD`, `SKILL`, `SPEAKS`, `NOW`
+7. nothing. **No photographs.** The page ends on the last line of `NOW`.
+
+- **Two tracks, and everything hangs on them.** `--about-label-col`
+  (`clamp(120px, 25vw, 360px)`) and `--about-label-gap` are declared once on `.about-body`
+  and used by both the bio and every `.about-entry`, so **the bio's left edge and every
+  list's left edge are the same line.** The reference does not actually manage that; this
+  does, and it is most of why the page holds together.
+  **It is a plain track, not `minmax(..., max-content)`.** The widest label is `SPEAKS` —
+  six characters, roughly 300px of Newsreader at the 68px cap against a 360px column, or
+  21.6vw against 25vw mid-range. About 15% headroom on a pessimistic guess at the metrics,
+  with the gap behind it if that guess is wrong. A content-sized track would instead let one
+  long label silently re-align the bio.
+- **The name is centred, and it is the only centred thing on the site.** That is the
+  reference's shape — name, two caption lines, a long drop into the text — and it is what
+  makes this read as a profile rather than as a third left-ruled index page.
+- **The whole page is Newsreader at three sizes**: `ABOUT` at 52px, the name at up to 112px,
+  the categories at up to 68px. The reference is one serif throughout. The sans is the bio
+  and the list items; the mono is the role and city lines only.
+- **The name is still the brightest thing** (`#f4f4f4`) and still the largest, 112px against
+  the categories' 68px, so nothing under it competes.
+- **There is one rule on the page, under `ABOUT`.** The bio's `border-top` went with the
+  composition it belonged to. Don't add another.
+- **The bio is three paragraphs**, not one block: a one-line fact, the why, the standard.
+  Same words. **It is still my draft in his voice and still wants his edit.**
+- **The city is in `.about-place`, under the role.** Not in the bio, and there is no `BASED`
+  row any more.
+
+### The lists
+
+Yae sent `https://takuya-oshima.com/en/profile/` and asked for "the catgs the same as of this
+project with the clean smooth and low cortisol lists", then sent screenshots. The reference
+is `FIELD`, `SKILL` (sub-grouped), `AWARDS`, `CONTACT`.
+
+- **`AWARDS` is left out** because he has none and an empty category is worse than no
+  category. **`CONTACT` is its own page.** `SPEAKS` and `NOW` carry content that had nowhere
+  else to go. **`SKILL` singular is the reference's convention, not English usage** — he
+  knows, and it is a one-line change to `STACK`.
+- **The categories are display type, not labels.** This is the thing the first pass got
+  backwards, built from a text description before the screenshots arrived: they were 11px
+  mono tracked `0.16em` at 0.42 white. On the reference `FIELD` is set about as large as a
+  headline and the *list* is the quiet half. Now Newsreader at `clamp(34px, 4.8vw, 68px)`,
+  0.82 white, `nowrap`.
+  **Newsreader and not Instrument Serif**, which is closer to the reference's sharper face:
+  `ABOUT` is Newsreader, so the categories echo the page's own title rather than importing
+  the home page's voice. `var(--font-roman)` is a one-line change.
+- **`align-items: start`, not `baseline`.** Baseline was right at 11px and is wrong at 68px —
+  it throws the label's cap most of a line above the top of the list, and the reference has
+  it slightly *below* the first item. **The most likely thing to need a nudge, and
+  unverified.**
+- **The gap between categories is `clamp(64px, 18vh, 230px)`.** The reference runs about
+  280px on a 940px viewport and that air is most of why it reads calm. At the 104px the
+  first pass used, the four blocks read as one block.
 - **`SKILL`'s sub-groups are `Development` and `Design`** — the reference's own labels. The
   first pass invented `Languages` / `Frameworks` / `Tools`, which split one skill three ways
-  and left nowhere for design to go. `Other` is the reference's third and is left out for the
-  same reason `AWARDS` is: his is Planning, Direction, Sales, Web Marketing, SEO, Search Ads,
-  and Yae has none of those.
-- **The Design group rests on a different kind of evidence, and that matters.** Asked on
-  2026-12-01, he said: Figma now, and the Adobe tools from school, where **"just a quick
-  refresh and I will recognize it"**. So Figma is a current tool and Illustrator, Photoshop
-  and Lightroom are schooling. That is a normal thing to list and it is not nothing, but it
-  is a weaker claim than anything in `Development`, which is backed by shipped projects. **If
-  this list ever has to be defended or tightened, those three are the line to cut — not
-  Figma.**
+  and left nowhere for design to go. `Other` is left out for the same reason as `AWARDS`.
+- **`.about-entry-groups` has three tracks for two groups; the third is empty on purpose.**
+  It holds the two at the x positions the reference puts them at, leaves the right open the
+  way `FIELD`'s single list does, and lets a third be added without re-laying anything out.
+- **Group labels are LARGER and BRIGHTER than their items** (`clamp(15px, 1.15vw, 21px)` /
+  0.88 against items at `clamp(14px, 1vw, 18px)` / 0.68). The first pass had them smaller and
+  dimmer, so they read as captions on three lists rather than headings over them. Three
+  levels, separated by face and case as well as size: **serif caps, sans sentence case, sans
+  body.**
+- **Everything in `Development` is evidenced by a shipped project** — the four projects' own
+  `STACK` / `ROLE` rows, or this repo. The mapping is in a comment over `aboutDossier`.
+  **Keep it that way.**
+- **`Design` rests on a different kind of evidence and that matters.** Asked on 2026-12-01 he
+  said: Figma now, the Adobe tools from school, where *"just a quick refresh and I will
+  recognize it"*. Figma is current; Illustrator, Photoshop and Lightroom are schooling. Normal
+  to list, and not nothing — but weaker than `Development`. **If the list ever has to be
+  defended or tightened, those three are the line to cut, not Figma.**
 - **Adobe XD is deliberately not listed** although the reference has it. Adobe stopped
-  selling it in 2023, so listing it in 2026 dates the whole list and reads as copied off a
-  school syllabus.
-- **`FIELD` does not claim backend.** The `NOW` list already says he is learning enough to
-  ship on his own; listing it as a field would repeat that and overstate it at the same time.
+  selling it in 2023, so it dates the whole list and reads as copied off a syllabus.
+- **`FIELD` does not claim backend.** `NOW` already says he is learning enough to ship on his
+  own; a `FIELD` row would repeat it and overstate it at once.
 - **What makes the lists calm is nothing you add.** No bullets, no dashes, no rules between
-  rows, no boxes. The only separator anywhere in the dossier is space. Hierarchy is carried
-  by case, tracking and brightness — never by weight or lines. The two levers doing the work
-  are `line-height: 1.88` on `.about-list-item` (it was 1.35 as a spec sheet, where the rows
-  read as a paragraph that happened to be short) and one label column shared by all four
-  entries. 1.88 was checked against the screenshots and is right — it is the only number the
-  first pass got right.
-- **The category labels are display type, not labels** — and the first pass got this exactly
-  backwards. **Built 2026-12-01 from a text description of the reference, corrected the same
-  day once Yae sent screenshots.** They were 11px mono, tracked `0.16em`, at 0.42 white. On
-  the reference `FIELD` is set about as large as a headline and the *list* is the quiet half.
-  With it the other way round the page read as a form with small grey captions. They are now
-  Newsreader at `clamp(34px, 4.8vw, 68px)`, 0.82 white, `nowrap`.
-  **Newsreader and not Instrument Serif**, which is actually closer to the reference's
-  sharper face: `ABOUT` at the top of this page is Newsreader, so the categories echo the
-  page's own title rather than importing the home page's voice. `var(--font-roman)` is a
-  one-line change if he wants it sharper.
-  0.82 and not the name's `#f4f4f4` because on a tall viewport `SIMOES` and `FIELD` are on
-  screen together; 184px against 68px already settles which is which, so they do not also
-  need to be the same brightness.
-- **The label column is `minmax(clamp(120px, 25vw, 360px), max-content)`** on `.about-entry`,
-  with the clamp declared once on `.about-dossier`. The clamp is a **floor**: it keeps all
-  four labels on one spine and stops the column being sized by whichever word is longest,
-  but a label that genuinely does not fit grows the track instead of colliding with the
-  list. That guard matters now these are display sizes — `SPEAKS` at the cap is roughly
-  250px of Newsreader and **there is no way to measure it here**.
-- **`.about-entry` is `align-items: start`, not `baseline`.** Baseline alignment was right
-  when the label was 11px and is wrong now: it puts the label's baseline on the first item's,
-  which with a 68px label against an 18px item throws its cap most of a line above the top of
-  the list — and on the reference the label's cap sits slightly *below* the first item.
-  **This is the detail most likely to need a nudge**, and it is unverified.
-- **The gap between categories is `clamp(64px, 18vh, 230px)`.** The reference runs about
-  280px on a 940px viewport, and that air is most of why it reads calm. At the 104px the
-  first pass used, the four blocks read as one block.
-- **`.about-entry-groups` has three tracks for two groups and the third is empty on
-  purpose.** It holds `Development` and `Design` at the same two x positions the reference
-  puts them at, leaves the right of the page open the way `FIELD`'s single list does, and
-  lets a third group be added later without re-laying anything out. `minmax(0, 1fr)` plus
-  `min-width: 0` on `.about-group` and `.about-list`, because a grid item defaults to
-  `min-width: auto` and "Web Audio API" would otherwise widen its own track.
-- **Group labels are LARGER and BRIGHTER than their items** (`clamp(15px, 1.15vw, 21px)` at
-  0.88 white against items at `clamp(14px, 1vw, 18px)` / 0.68). The first pass had them
-  smaller and dimmer, so the three groups read as captions on three lists rather than as
-  headings over them. They stay sans and sentence case, so the page's three levels separate
-  by face and case as well as size: **serif caps, sans sentence case, sans body.**
-- **Everything below the bio reveals on scroll, not on load.** The page is now about twice as
-  tall, and the old load-time keyframes with delays would have played out a screen and a half
-  below the fold and finished before anyone saw them. One `IntersectionObserver` in
-  `AboutView`, rooted on the view's own scroller, picks up everything marked `data-reveal`.
-  The stagger sits on `.about-list-item` and not on the entry, because an entry scrolled into
-  view on its own would otherwise wait out its own stagger before showing anything.
-  **The index is `--stagger`, set per item by React, not `nth-child`.** It was five
-  `nth-child` rules, which was fine while five was the longest list and **broke silently the
-  moment `Development` went to fifteen** — items 6 and up had no delay at all and would have
-  arrived *before* the five meant to lead them. An index that comes from the data cannot go
-  out of step with it. Don't put it back in CSS.
-  **At the `still` tier the observer adds `.is-in` to everything immediately** — these
-  elements start at `opacity: 0`, so skipping the reveal rather than completing it would
-  leave the lower half of the page invisible. The reduced-motion block kills their
-  transitions for the same reason.
-- **`.about-role` is no longer the grid item — `.about-meta` wraps it.** Grid baseline
-  alignment uses a box's *first* baseline, which is still the role's, so the role lands on
-  the name's first line exactly as before and nothing has to compute it.
-- **`.about-place` (`Rotterdam, NL`) replaces the `BASED` spec row**, at 0.32 white behind
-  the role's 0.5. Net count of the city on the page is unchanged — don't also put it in the
-  bio.
-- **The 900px block puts the label above its list.** The desktop column is 25vw, about 90px
-  on a phone, and `SPEAKS` is wider than that at any readable size — the spine stops being a
-  spine and starts being a wrap. **The label stays display-sized there**
-  (`clamp(30px, 9vw, 50px)`, scaling on vw so it is a headline relative to the phone):
-  shrinking it back to a caption is the exact mistake the desktop version just came out of.
-  `SKILL`'s groups stack, and `.about-list-item` drops to `line-height: 1.72`.
-- **Nothing bottom-most enters downward.** The gallery is last and its photographs reveal on
-  opacity alone. The dossier entries rise 8px, which is only safe because they are never the
-  bottom-most thing and this page always scrolls now.
+  rows, no boxes — the only separator is space. The two levers are `line-height: 1.88` on the
+  items (it was 1.35 as a spec sheet, where rows read as a short paragraph) and the shared
+  label column. 1.88 was checked against the screenshots and is right.
+- **No fact appears twice.** School once (`NOW`), the city once (`.about-place`), bouldering
+  once (`NOW`). **If you add a row, check it against the bio and against `homeEthos` first** —
+  the old bio duplicated "how a layout holds at every width" straight out of the home page.
 
-- **The name is the layout, not a headline** (2026-11-25). What it replaced: a big name, a
-  role caption under it, then a 7fr/5fr split with the bio left and a spec sheet right,
-  both columns starting on the same y and both getting a hairline at the same height. Every
-  block in reading order, on a grid line. That is the textbook about page and the exact
-  shape section 3 warns about; good copy does not fix it.
-  Now `JORGE` and `SIMOES` are two stacked lines at `clamp(48px, 11.4vw, 184px)` /
-  `line-height: 0.82`, and the other four blocks hang off them. **The chosen direction was
-  "name becomes the layout"**, picked over a staggered spread and a full-page datasheet.
-  He also said **no photograph of him**, asked directly, so stop raising it.
-  - **The role sits on the first line's baseline**, out in the slack `JORGE` leaves, not in
-    a caption slot under the name. It is a sibling grid item in column 2 with
-    `align-self: baseline` on both it and `.about-name`, so **the browser finds that
-    baseline and nothing has to compute it**. DOM order is still name then role, so the
-    heading reads correctly. If a browser ever synthesises that baseline from the border box
-    instead, the label lands near the top of the name block, which still reads deliberately.
-  - **`.about-facts` is pushed `clamp(52px, 13vh, 168px)` down its column.** That margin is
-    the single thing keeping the two halves off a shared top edge. Don't "tidy" it to zero.
-  - **Column 1 is `minmax(0, auto)` and sized by the name.** `SIMOES` is **3.468em** in
-    Space Grotesk 700 at `-0.02em`, so 638px at the 184px cap; column 2 never drops below
-    382px down to the 901px breakpoint. Re-measure if the size or tracking changes, because
-    `.about-view` is `overflow-x: hidden` and the words are `nowrap`, so an overflow is
-    silently clipped rather than scrollable.
-  - **`.about-now` enters from above** (`contact-block-in`). It is the bottom-most child of
-    a scroll container and a downward entry there extends the scroll range and flashes a
-    scrollbar. Same rule as contact.
-  - **The spec sheet has no hairlines any more.** Three bordered rows in a narrow column is
-    a card. Labels are right-aligned, values left, and the gap between them is the spine.
-  - **The Now list has no dash in front of each item.** It was an `8x1px` `::before`, a
-    bullet in all but name, and it went with the site's other separator glyphs.
-- **The name is the brightest thing on the page.** `#f4f4f4` at weight 700. It was `#a8a8a8`
-  while `.about-lead` sat at 0.92 white, so the body paragraph was literally brighter than
-  the headline it sat under — size was doing all the hierarchy work on its own. The lead is
-  0.86 now so it doesn't compete. The accent line that sweeps the name ends at `opacity: 0`
-  (checked) — it's a sweep, not a permanent strikethrough. Leave it that way. It is drawn on
-  **`SIMOES` alone** now, at exactly that word's width, which is why `.about-name` is a grid
-  with `justify-items: start`.
-- **The role label is `Front-end developer`.** It said `Software Developer`, which contradicted
-  the bio, three of the four project credits, and the job he's looking for. Don't soften it
-  back to something broader; vague is worse than narrow here.
-- **No fact appears twice.** School is named once (the Now list), bouldering once (the Now
-  list — it came out of the bio), Rotterdam once as a place (the `BASED` spec row). Before
-  this, Rotterdam appeared three times, school twice and bouldering twice. If you add a row
-  to this page, check it against the bio first.
-- **Spec sheet is `STACK / LANGUAGES / BASED`.** `SCHOOL` came out because the Now list names
-  it; `BASED` came in because `Rotterdam, NL` was an orphan note in the footer. `React Native`
-  was added to the stack — Aria ships on it and the row omitted it.
-- **The Now list sits behind the spec sheet** (0.6 white vs 0.86). Two blocks of the same size
-  and brightness in one narrow column read as a single grey mass, which is what they were.
-- **Never say he's moving away from front-end.** The Now list used to read `Moving from
-  front-end into some backend`, on a page selling him for front-end work. It's now `Learning
-  enough backend to ship on my own`, which supports YaeType's `FULLSTACK · SOLO` credit
-  instead of undercutting the pitch.
-- **The bio was rewritten 2026-11-16** and is now three sentences: age and origin, the
-  shipping standard, photography. **It stops at exactly what nothing else on the site says.**
-  What came out and why — check any replacement against this list:
-  - `living in Rotterdam for school and work` — Rotterdam is the `BASED` row and school is
-    the Now list. The old bio put the page's Rotterdam count at **three** and school at two,
-    which is the exact failure this section warns about; the earlier pass claimed it was
-    fixed and had not touched the bio.
-  - `the part I keep coming back to is structure: how a layout holds up at every width` —
-    `homeEthos` already says `how a layout holds at every width`. Same thought, nearly the
-    same words, on the two pages that are meant to carry different messages. **Home keeps
-    it.**
-  - `Front-end is the whole of what I am aiming at` — `.about-role` directly above it reads
-    `Front-end developer`.
-  The photography line went **in** (`the ones on the contact page are mine`), which was the
-  open recommendation from earlier that day: his photographs carry a page now, so the visitor
-  needs to be told they are his. It deliberately does **not** count them — same rule as the
-  project copy, a sentence that counts something breaks when the data changes.
-- **Closed:** whether to put a photo of *him* on the page. Raised 2026-11-16, **asked and
-  declined 2026-11-25**. Don't raise it again unless he brings it up.
-- **The GitHub / LinkedIn / CV icon row is gone** (deleted 2026-11-16 with `src/AboutLinks.jsx`,
-  `.about-foot` and `.about-link*`). Three reasons, any one of them enough: the contact page
-  carries all of those links plus both CVs and the email, and the home footer carries two of
-  them again, so this was the third copy; the design rules ban generic icon sets and it was a
-  GitHub octocat, a LinkedIn mark and a document glyph; and it linked `CV (EN)` only while
-  contact offers EN and NL. It was also the scrollbar-flash source above, and its
-  `justify-content: space-between` had been doing nothing since it was left with one child.
-  **About now has no outbound links at all** — that is the trade, and CONTACT is in the nav.
-- **The sector marks are gone** (removed 2026-11-16, across all three pages). About said
-  `sec-02`, projects `SECTOR 03`, contact `SECTOR 04` — two different formats for the same
-  device, numbering that started at 02 because home never had one, and nothing anywhere that
-  counted sections or navigated to them. Textbook borrowed chrome. `SectionHeader` no longer
-  takes `sectorLabel` / `sectorClassName` / `sectorFirst`; it's `phase`, `title`,
-  `extraClassName`. Don't reintroduce them without a nav that actually uses the numbers.
+### Motion
+
+- **Everything below the name reveals on scroll.** One `IntersectionObserver` in `AboutView`,
+  rooted on the view's own scroller, picks up anything marked `data-reveal`. The page is long
+  enough that a load-time keyframe would play a screen below the fold and finish unseen.
+- **The item stagger index is `--stagger`, set per item by React, not `nth-child`.** It was
+  five `nth-child` rules, correct while five was the longest list, and it **broke silently
+  the moment `Development` went to fifteen** — items 6 and up had no delay and would have
+  arrived *before* the five meant to lead them. Don't put it back in CSS.
+- **At the `still` tier the observer completes the reveal immediately** rather than skipping
+  it. These start at `opacity: 0`; skipping would leave most of the page invisible. The
+  reduced-motion block kills their transitions to match.
+- **Nothing enters downward from the bottom of the page.** The old scrollbar-flash bug.
+
+### What was removed, and don't bring it back without asking
+
+- **The photographs.** Four of his own shots in a row under the text, built 2026-11-30 and
+  rebuilt 2026-11-30 after the first version was "absurd". Deleted 2026-12-01 — *"remove the
+  fotos the whole layout is ruined"*. `AboutGallery`, `.about-gallery*`, `.about-photo*`,
+  `.about-note` and `bowl/tower/block/cloudmoon.avif` all went with it. **The ten originals
+  are still tracked in `src/assets2`**, so they regenerate with
+  `convert in.jpg -resize 900x -quality 74 out.avif`. `darkpool.avif` and `steps.avif` stay —
+  those are contact's.
+  **Knock-on: nothing on the site now says the contact photographs are his.** The bio used to.
+  Worth raising with him; don't just add a line.
+- **The two-line stacked name** at up to 184px in Space Grotesk 700, with the accent sweep
+  across `SIMOES`. `.about-name-word`, `.is-last`, and the `about-name-reveal` and
+  `about-name-line` keyframes are deleted. **That direction was his own pick on 2026-11-25**,
+  over a staggered spread and a full-page datasheet — so it was not wrong then, it just is
+  not this page.
+- **The three-row spec sheet** (`STACK` / `LANGUAGES` / `BASED`) pushed down column 2, and the
+  separate `Now` block. Both are in the dossier now.
+- **The GitHub / LinkedIn / CV icon row** (2026-11-16): third copy of the same links, a
+  generic brand icon set, and the source of the entry-animation scrollbar flash. **About has
+  no outbound links at all** — that is the trade, and CONTACT is in the nav.
+- **The sector marks** (`sec-02` and friends, 2026-11-16). `SectionHeader` is `phase`,
+  `title`, `extraClassName`.
+- **`extraClassName="about-list-header"`** (2026-12-01): it matched no rule and never had one,
+  the same dead attribute `.hero-logo` was.
+- **A photograph of him.** Raised 2026-11-16, asked and declined 2026-11-25. Don't raise it
+  again unless he does.
+- **Never say he is moving away from front-end.** `NOW` reads "Learning enough backend to ship
+  on my own", which supports YaeType's `FULLSTACK, SOLO` credit rather than undercutting the
+  pitch.
 
 ## The contact page
 

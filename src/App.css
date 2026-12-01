@@ -800,118 +800,123 @@
    --------------------------------------------------------------------------- */
 
 .about-body {
+  /* The one measurement the whole page hangs on. Both the bio and every
+     category row use these two tracks, so the bio's left edge and every
+     list's left edge are the same line -- which the reference, for what it
+     is worth, does not actually manage.
+
+     A plain track and not minmax(..., max-content): the widest label is
+     SPEAKS, six characters, and at the 68px cap that is roughly 300px of
+     Newsreader against a 360px column, or 21.6vw against 25vw in the middle
+     of the range. About 15% of headroom on a pessimistic guess at the
+     metrics, and the column gap behind it if that guess is wrong. A content
+     -sized track would instead let one long label re-align the bio. */
+  --about-label-col: clamp(120px, 25vw, 360px);
+  --about-label-gap: clamp(18px, 3.2vw, 60px);
   min-height: 100%;
   height: auto;
-  padding: clamp(28px, 4.6vh, 52px) var(--about-gutter) clamp(24px, 3.4vh, 44px);
+  padding: clamp(28px, 4.6vh, 52px) var(--about-gutter) clamp(56px, 12vh, 150px);
   display: grid;
-  /* Column 1 is sized by the name, which is the widest thing on the page, and
-     holds the whole text spine under it. Column 2 takes what is left: the role
-     on the name's baseline, then the photographs. */
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  grid-template-rows: min-content min-content min-content min-content;
-  column-gap: clamp(28px, 4.6vw, 96px);
-  position: relative;
+  grid-template-columns: var(--about-label-col) minmax(0, 1fr);
+  grid-template-rows: repeat(3, min-content);
+  column-gap: var(--about-label-gap);
 }
 
-.about-name {
-  --about-name-size: clamp(48px, 11.4vw, 184px);
-  grid-column: 1;
+/* Centred, and the only centred thing on the site. It is the reference's
+   shape -- name, then two caption lines, then a long drop into the text --
+   and the page reads as a profile rather than as another left-ruled index
+   because of it. */
+.about-head {
+  grid-column: 1 / -1;
   grid-row: 1;
-  /* Baseline rather than start: this drops the role onto the first line's
-     baseline without anyone having to work out where that is. */
-  align-self: baseline;
-  margin: 0;
   display: grid;
-  /* So each word shrinks to its own text and the sweep below can be drawn at
-     exactly the width of SIMOES instead of the width of the block. */
-  justify-items: start;
+  justify-items: center;
+  text-align: center;
+  gap: clamp(10px, 1.4vh, 16px);
+  margin-bottom: clamp(74px, 17vh, 220px);
+  padding-top: clamp(28px, 7vh, 90px);
+}
+
+/* Newsreader, like the ABOUT title above it and the categories below it. The
+   whole page is one serif at three sizes now, which is what the reference
+   does; the previous version set this in Space Grotesk 700 at up to 184px as
+   two stacked lines with an accent sweep across SIMOES, and all of that is
+   gone with the layout it belonged to.
+   Still the brightest thing on the page at #f4f4f4, and still the largest --
+   112px against the categories' 68px, so nothing below it competes. */
+.about-name {
+  grid-column: 1;
+  margin: 0;
   color: #f4f4f4;
-  font-family: var(--font-sans);
-  font-size: var(--about-name-size);
-  font-weight: 700;
-  line-height: 0.82;
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-size: clamp(40px, 7.4vw, 112px);
+  font-weight: 400;
+  font-optical-sizing: none;
+  line-height: 1;
+  letter-spacing: 0.012em;
   text-rendering: geometricPrecision;
   animation: about-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
 }
 
-.about-name-word {
-  display: block;
-  white-space: nowrap;
-  position: relative;
-  animation: about-name-reveal 1150ms cubic-bezier(0.16, 1, 0.3, 1) 480ms both;
-}
-
-.about-name-word.is-last {
-  animation-delay: 600ms;
-}
-
-/* The page's whole accent budget, and it is a sweep, not a strikethrough:
-   about-name-line ends at opacity 0. It is drawn on the second word only,
-   which is the wider of the two and the one the eye lands on. */
-.about-name-word.is-last::before {
-  content: '';
-  height: 3px;
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  margin-top: -1px;
-  background: var(--theme-color);
-  transform: scaleX(0.05);
-  transform-origin: center;
-  animation: about-name-line 1150ms cubic-bezier(0.16, 1, 0.3, 1) 600ms both;
-}
-
-/* The wrapper is the grid item, not the role itself, so the role and the
-   place stack. Grid baseline alignment uses a box's FIRST baseline, which is
-   the role's, so the role still lands on the name's first line exactly as it
-   did when it was the grid item -- nothing has to compute where that is. */
-.about-meta {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: baseline;
-  justify-self: start;
-  display: grid;
-  gap: clamp(6px, 0.9vh, 10px);
-  animation: about-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 260ms both;
-}
-
 .about-role,
 .about-place {
+  grid-column: 1;
   margin: 0;
   font-family: var(--font-mono);
   font-size: clamp(10px, 0.78vw, 12px);
   letter-spacing: 0.2em;
   white-space: nowrap;
   text-transform: uppercase;
+  animation: about-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 260ms both;
 }
 
 .about-role {
   color: rgba(255, 255, 255, 0.5);
+  margin-top: clamp(14px, 2.6vh, 32px);
 }
 
-/* Behind the role, because it answers a smaller question. It carries the city
-   the deleted BASED row used to, which is why it is not also in the bio. */
+/* Behind the role, because it answers a smaller question. It carries the
+   city the deleted BASED spec row used to, which is why the bio does not. */
 .about-place {
   color: rgba(255, 255, 255, 0.32);
+  animation-delay: 340ms;
 }
 
+/* Column 2, so it starts on the same line every list below it starts on. No
+   border-top any more: that hairline belonged to the old composition, where
+   it was the only rule on the page besides the one under ABOUT. There is now
+   nothing between the ABOUT rule and the bottom of the page, which is the
+   point. */
 .about-lead {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 2;
-  max-width: 52ch;
-  margin: clamp(26px, 4.2vh, 58px) 0 0;
-  padding-top: clamp(18px, 2.6vh, 30px);
-  /* The only rule on the page besides the one under the ABOUT title. */
-  border-top: 1px solid var(--project-line);
-  color: rgba(255, 255, 255, 0.86);
+  min-width: 0;
+  max-width: 46ch;
+  margin-bottom: clamp(74px, 17vh, 220px);
+  display: grid;
+  gap: clamp(16px, 2.6vh, 30px);
+  color: rgba(255, 255, 255, 0.84);
   font-family: var(--font-sans);
-  font-size: clamp(16px, 1.24vw, 22px);
+  font-size: clamp(16px, 1.18vw, 21px);
   font-weight: 400;
-  line-height: 1.5;
+  /* 1.7 rather than the 1.5 it was. The lists run at 1.88 and a bio set
+     tighter than the thing under it reads as the dense part of a calm page. */
+  line-height: 1.7;
   text-rendering: geometricPrecision;
-  animation: about-block-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 760ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 760ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.about-lead.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.about-lead-para {
+  margin: 0;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1093,131 +1098,6 @@
    34ms, so the longest list's tail lands at about 550ms. */
 .about-list-item {
   transition-delay: calc(40ms + var(--stagger, 0) * 34ms);
-}
-
-/* ---------------------------------------------------------------------------
-   The gallery. Four of Yae's own photographs, all night work, in ONE row at
-   ONE width. They are content, not decoration, so they carry real alt text
-   and .about-note above them says whose they are.
-
-   The first version ran them down the right-hand column at five different
-   widths and five different horizontal offsets. Two things were wrong with
-   that. Yae had already rejected exactly that device on the home screenshots
-   on 2026-11-16 -- per-image width variation read as "much too messy" and
-   they were matched to the widest -- and a column of five portraits runs
-   about 4000px against a text column of about 1100, so most of the page was
-   an empty left half. One width, one row, and the only thing that varies is
-   the vertical drop. That is the home work section's rule, which he kept.
-   --------------------------------------------------------------------------- */
-
-.about-gallery-band {
-  grid-column: 1 / -1;
-  grid-row: 4;
-  min-width: 0;
-  margin-top: clamp(56px, 11vh, 150px);
-  padding-bottom: clamp(48px, 10vh, 130px);
-}
-
-/* Was a load-time keyframe with a 460ms delay, from when it sat on the first
-   screen. The dossier put it most of a page further down, so it reveals on
-   scroll with everything else below the bio.
-   There was a second, identical .about-note rule higher up the file -- the
-   leftover of an earlier layout. Same specificity, so the two were being
-   merged property by property and only the first one's animation survived.
-   One rule now. */
-.about-note {
-  max-width: 44ch;
-  margin: 0 0 clamp(26px, 5vh, 64px);
-  color: rgba(255, 255, 255, 0.72);
-  font-family: var(--font-sans);
-  font-size: clamp(14px, 1.02vw, 18px);
-  font-weight: 400;
-  line-height: 1.55;
-  text-rendering: geometricPrecision;
-  opacity: 0;
-  transform: translate3d(0, 14px, 0);
-  transition:
-    opacity 760ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 760ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.about-note.is-in {
-  opacity: 1;
-  transform: none;
-}
-
-/* No will-change here. It used to carry one, which force-promoted a single
-   composited layer holding every full-size photograph -- 28MB of GPU texture
-   that never went away -- and that, with an unthrottled pointermove, is what
-   made the whole site feel laggy. gsap promotes what it needs while a tween
-   is actually running and lets it go afterwards. */
-.about-gallery {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: start;
-  gap: clamp(14px, 1.8vw, 34px);
-}
-
-/* All four are 3:4, so one width is one height and the row has a straight
-   top and bottom but for the drops below. */
-.about-photo {
-  --drop: 0px;
-  --drift: 0px;
-  min-width: 0;
-  margin: var(--drop) 0 0;
-  opacity: 0;
-  transition: opacity 760ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.about-photo.is-in {
-  opacity: 1;
-}
-
-.about-photo img {
-  width: 100%;
-  height: auto;
-  display: block;
-  /* A shade off black so a near-black photograph still has an edge against
-     the page. Same reasoning as the contact figure's background. */
-  background: #050505;
-  transition: opacity 420ms ease;
-}
-
-/* The only variation in the row, and the band's padding-bottom covers the
-   furthest any of them travels. Side by side they cannot collide, so unlike
-   the column version these drifts have no neighbour arithmetic to satisfy. */
-.about-photo:nth-child(2) {
-  --drop: clamp(22px, 5vh, 64px);
-  --drift: -52px;
-}
-
-.about-photo:nth-child(3) {
-  --drop: clamp(8px, 1.8vh, 22px);
-  --drift: 38px;
-}
-
-.about-photo:nth-child(4) {
-  --drop: clamp(30px, 7vh, 92px);
-  --drift: -30px;
-}
-
-.about-photo:nth-child(1) {
-  --drift: 44px;
-}
-
-/* Hovering one photograph dims the others, the same device the home work rows
-   use. Inside (hover: hover) on purpose: a sticky :hover on touch would leave
-   three of the four faded for good, and .is-in keeps it off anything that has
-   not revealed yet. */
-@media (hover: hover) {
-  .about-gallery:hover .about-photo.is-in img {
-    opacity: 0.4;
-  }
-
-  .about-gallery .about-photo.is-in:hover img {
-    opacity: 1;
-  }
 }
 
 .project-back {
@@ -2560,32 +2440,6 @@ button.contact-figure {
   }
 }
 
-@keyframes about-name-reveal {
-  from {
-    clip-path: inset(0 50% 0 50%);
-  }
-
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@keyframes about-name-line {
-  0% {
-    opacity: 1;
-    transform: scaleX(0.05);
-  }
-
-  40% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-    transform: scaleX(1);
-  }
-}
-
 @keyframes about-block-in {
   from {
     opacity: 0;
@@ -2738,8 +2592,7 @@ button.contact-figure {
   .about-entry-label,
   .about-group-label,
   .about-list-item,
-  .about-note,
-  .about-photo {
+  .about-lead {
     transition: none;
   }
 }
@@ -2772,49 +2625,48 @@ button.contact-figure {
     max-width: 100%;
   }
 
-  /* One column, four rows: the name, then the role under it, then the facts,
-     then the photographs. The role cannot stay on the name's baseline here --
-     there is no slack beside a word set at 13vw -- so it drops to its own
-     row. */
+  /* One column. The two-track grid is the desktop layout's whole idea and
+     it cannot survive here: the label column is 25vw, about 90px on a phone,
+     and SPEAKS is wider than that at any readable size. Every label goes
+     above its own list instead. */
   .about-body {
     height: auto;
     min-height: 100%;
+    padding-bottom: clamp(40px, 8vh, 72px);
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(5, min-content);
+    grid-template-rows: repeat(3, min-content);
     align-content: safe start;
     row-gap: 0;
   }
 
-  .about-name {
-    --about-name-size: clamp(40px, 13vw, 88px);
+  .about-head {
     grid-column: 1;
     grid-row: 1;
+    margin-bottom: clamp(44px, 9vh, 90px);
+    padding-top: clamp(18px, 4vh, 40px);
   }
 
-  .about-meta {
-    grid-column: 1;
-    grid-row: 2;
-    margin-top: clamp(12px, 1.8vh, 18px);
+  .about-name {
+    font-size: clamp(34px, 11.5vw, 72px);
+  }
+
+  .about-role {
+    margin-top: clamp(10px, 2vh, 18px);
   }
 
   .about-lead {
     grid-column: 1;
-    grid-row: 3;
+    grid-row: 2;
     max-width: 100%;
-    margin-top: clamp(22px, 3.4vh, 36px);
+    margin-bottom: clamp(44px, 9vh, 90px);
   }
 
-  /* Label above its list rather than beside it. The desktop column is 25vw,
-     which on a phone is about 90px -- SPEAKS alone is wider than that at any
-     readable size, so the spine stops being a spine and starts being a wrap.
-     The label stays display-sized, because shrinking it back to a caption is
-     the exact mistake the desktop version just came out of; it scales on vw
-     instead so it is a headline relative to the phone rather than to a
-     desktop. */
+  /* The label stays display-sized, scaling on vw so it is a headline
+     relative to the phone. Shrinking it back to a caption here is the exact
+     mistake the desktop version just came out of. */
   .about-dossier {
     grid-column: 1;
-    grid-row: 4;
-    margin-top: clamp(30px, 5vh, 46px);
+    grid-row: 3;
     row-gap: clamp(48px, 8vh, 86px);
   }
 
@@ -2831,8 +2683,8 @@ button.contact-figure {
     font-size: clamp(15px, 4.4vw, 19px);
   }
 
-  /* One group under the next. Three columns of five short items at a third of
-     a phone's width wraps nearly every one of them onto two lines. */
+  /* One group under the next. Two columns of a phone's width would wrap
+     nearly every item onto two lines. */
   .about-entry-groups {
     grid-template-columns: minmax(0, 1fr);
     row-gap: clamp(18px, 3vh, 28px);
@@ -2840,35 +2692,6 @@ button.contact-figure {
 
   .about-list-item {
     line-height: 1.72;
-  }
-
-  /* Two across rather than four: a quarter of a phone's width is a thumbnail,
-     not a photograph. Drops and drifts come off, because at this size they
-     read as misalignment rather than rhythm. */
-  .about-gallery-band {
-    grid-column: 1;
-    grid-row: 5;
-    margin-top: clamp(34px, 6vh, 56px);
-    padding-bottom: clamp(26px, 4vh, 44px);
-  }
-
-  .about-note {
-    max-width: 100%;
-    margin-bottom: clamp(20px, 3.4vh, 34px);
-  }
-
-  .about-gallery {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(10px, 2.6vw, 18px);
-  }
-
-  .about-photo,
-  .about-photo:nth-child(1),
-  .about-photo:nth-child(2),
-  .about-photo:nth-child(3),
-  .about-photo:nth-child(4) {
-    --drop: 0px;
-    --drift: 0px;
   }
 
   .home-footer-base {
@@ -2948,13 +2771,17 @@ button.contact-figure {
     row-gap: 0;
   }
 
+  /* --about-name-size is gone with the two-line stacked name; this sets the
+     size directly. */
   .about-name {
-    --about-name-size: clamp(34px, 13.5vw, 58px);
+    font-size: clamp(30px, 11vw, 50px);
   }
 
   .about-lead {
     font-size: 17px;
-    line-height: 1.45;
+    /* 1.6, not the 1.45 it was: the lists under it run at 1.72 here, and a
+       bio tighter than its own lists reads as the dense part of the page. */
+    line-height: 1.6;
   }
 
   .projects-view {
