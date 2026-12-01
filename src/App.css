@@ -1,8 +1,5 @@
 .portfolio-page {
   --theme-color: #ff4b18;
-  --scrollbar-size: 6px;
-  --scrollbar-track: rgba(255, 255, 255, 0.08);
-  --scrollbar-thumb: var(--theme-color);
   min-height: 100vh;
   width: 100%;
   background: #000000;
@@ -11,23 +8,32 @@
   overflow: hidden;
 }
 
+/* No visible scrollbar anywhere on the site, and nothing about scrolling
+   itself changed: wheel, trackpad, touch and the scroll containers' own
+   overflow all behave exactly as before. Only the indicator is gone.
+
+   It was a 6px track in the theme colour until 2026-12-01, and home was the
+   one page that hid it. Three declarations because three engines want asking
+   differently -- scrollbar-width for Firefox, -ms-overflow-style for the old
+   Edge, ::-webkit-scrollbar for Chrome and Safari -- and all three are
+   needed or the bar comes back on whichever one was left out.
+
+   The descendant selector matters more than it looks: the scrollers on this
+   site are the view layers and not the document, so a rule on .portfolio-page
+   alone would hide nothing. The trade Yae is making here is that there is now
+   no visual sign that a page scrolls, which is the only reason the bar was
+   left on about in the first place. */
 .portfolio-page,
 .portfolio-page * {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
+.portfolio-page::-webkit-scrollbar,
 .portfolio-page *::-webkit-scrollbar {
-  width: var(--scrollbar-size);
-  height: var(--scrollbar-size);
-}
-
-.portfolio-page *::-webkit-scrollbar-track {
-  background: var(--scrollbar-track);
-}
-
-.portfolio-page *::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .portfolio-page.theme-ember {
@@ -62,15 +68,7 @@
   opacity: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
   transition: opacity 420ms ease;
-}
-
-.home-view::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-  display: none;
 }
 
 .home-view.is-transitioning {
@@ -812,8 +810,11 @@
    It retires a bug rather than inheriting one, too. project-row-in arrives
    from 12px below, and an element entering upward inside a scroll container
    is what made the scrollbar flash on about before 2026-11-16. It cannot
-   here: the footer puts the page permanently over one viewport, so the
-   scrollbar is always already there and has nothing to flash about. */
+   here, twice over: the footer puts the page permanently over one viewport,
+   so there is never a bar appearing, and since 2026-12-01 there is no visible
+   bar to appear. The first of those is the one to rely on -- hiding a
+   scrollbar hides the symptom, and the layout shift a real one causes would
+   still be there. */
 .projects-view > .page-skin {
   padding-top: 68px;
   grid-template-rows: min-content auto;

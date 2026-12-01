@@ -48,6 +48,25 @@ body,
   width: 100%;
 }
 
+/* The document itself is not meant to scroll -- .portfolio-page is 100vh
+   inside a 100%-height #root, and every scroller on the site is a view layer
+   inside it. This is for the case where that is off by a few pixels anyway,
+   which a mobile browser's collapsing toolbar will do to any 100vh box: the
+   bar it puts up would be the one thing App.css cannot reach, since nothing
+   there selects html or body. */
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
 body {
   background: var(--bg);
   overflow-x: hidden;

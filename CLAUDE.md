@@ -729,9 +729,17 @@ named `home-*`; they are all `site-footer-*` now.
   band half the viewport tall cannot live in a frame that is exactly one viewport, and pinning
   it as a third fixed row would have taken that half out of the list, which is the content.
   This also retires the `project-row-in` scrollbar flash: the footer puts the page permanently
-  over one viewport, so the scrollbar is always already there.
-- **Projects and contact show a scrollbar now** where they used to clip. Home still hides its
-  own. Left visible deliberately — the footer needs some sign that there is more page.
+  over one viewport, so no bar ever appears. **Rely on that and not on the bar being hidden** —
+  hiding a scrollbar hides the symptom, and the layout shift a real one causes is still there.
+- **No page shows a scrollbar.** Projects and contact got one when they started scrolling, and
+  Yae then asked for all of them gone — *"keep functionality but remove the visual bar"*, same
+  day. Hidden in `.portfolio-page, .portfolio-page *` plus `html, body`, in all three engines'
+  spellings (`scrollbar-width`, `-ms-overflow-style`, `::-webkit-scrollbar`); miss one and the
+  bar returns on that engine. **The descendant selector is the load-bearing part** — the
+  scrollers here are the view layers, not the document, so a rule on `.portfolio-page` alone
+  hides nothing. The trade is that nothing visually signals a page scrolls, which is the only
+  reason about had one to begin with: the footer is now the thing people have to find without
+  a cue.
 - **Every page downloads the `garden` chunk now** (5.5KB gzipped), not just home. The import
   is still on mount rather than on `revealed`, so nobody arrives at an empty canvas.
 
