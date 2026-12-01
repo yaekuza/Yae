@@ -624,6 +624,115 @@ it is arranged. **The material was already in the repo** and nothing imported it
   photographs being on the page. The old line pointing at the contact page went, because
   that was true when contact was the only place they appeared.
 
+## Performance and device tiers
+
+Added 2026-12-01, after Yae said things felt laggy and asked to "compile the project a bit
+to prevent lag, or add a responsive system that adapts to the active device if possible".
+Both were done. **The lag was never bundle size** — it was two layout thrashes and an
+uncapped canvas. Measure before optimising here; this file records what was actually slow.
+
+### The tier system (`src/device.js`)
+
+Three tiers, written to `<html data-motion>` so CSS can read them: `full`, `calm`, `still`.
+`startMotionWatch()` is called from `main.jsx` **before React mounts**, on purpose — a tier
+that arrives after the first frame shows up as the page changing its mind.
+
+- **`still` is `prefers-reduced-motion: reduce` under a new name.** It is a stated
+  preference, not a capability, so **the watchdog can never overturn it in either
+  direction**. The `@media (prefers-reduced-motion: reduce)` block still owns the CSS side.
+- **`calm` has two routes in.** Up front: `navigator.deviceMemory <= 4` (Chromium-only, and
+  rounded down to a power of two, so 4 means "4 or more but under 8" — the band worth
+  catching), `hardwareConcurrency <= 4`, or `connection.saveData`. Then at runtime, the
+  watchdog.
+- **The watchdog measures this site's own cost, not a benchmark.** `reportFrame(delta)` is
+  fed from inside the rAF loops that already run — the garden tick, the home scroll lerp and
+  the gallery drift — and demotes when **10 of the last 30 frames** exceed **24ms**. It is
+  deliberately **not** a bare rAF interval taken on an idle page: that measures the display's
+  refresh rate, not the device. Deltas over 400ms clear the window, so a backgrounded tab or
+  a resumed loop cannot demote a fast machine.
+- **It only ever demotes, and only once.** A tier that could go back up would flip under
+  someone mid-scroll and the cure would look like the disease.
+- **`data-motion` is written unconditionally in `startMotionWatch`**, not through `apply()`,
+  because `apply()` is a change-detector and the starting tier is already `full` — so on a
+  fast device the attribute would never appear at all. A tier you cannot read in the element
+  inspector is a tier nobody can check.
+- **`useMotionTier()` is how components subscribe.** Reading `motionTier()` inside an effect
+  catches the tier at setup and never hears about the change; the hook re-renders so the
+  effect can tear its machinery back down. `prefersReducedMotion()` now just returns
+  `motionTier() === 'still'` — one source of truth.
+
+### What each tier turns off
+
+- **`calm` drops the wheel-hijacked smooth scroll on home** and lets the browser scroll the
+  element. That is a different trade, not just a downgrade: the eased version cancels the
+  native scroll and writes `scrollTop` from a rAF loop every frame, which puts the scroll on
+  the main thread to contend with everything else there. On a device already behind, a smooth
+  scroll is the thing you feel being late. Native scroll is handed to the compositor.
+- **`calm` drops blur, and only blur**, because blur is the one effect here whose cost does
+  not scale with how little of it you can see. Two things: `menu-is-open` puts
+  `filter: blur(4px)` on **every** `.view-layer`, so opening the menu re-rasterizes the whole
+  viewport — on home that includes the footer canvas and four screenshots — and the 260ms
+  transition does it every frame each way. On top of that sit **four `backdrop-filter:
+  blur(7px)`** on the menu chrome, each snapshotting and blurring what is behind it, so over
+  an already-blurred page the same pixels get blurred twice.
+  **`--menu-line` is `#f2f2f20f`, about 6% white** — the menu is only legible because the
+  blur separates it from the page. So `calm` also swaps it for a near-opaque `#0b0b0bf2`
+  panel. That is a visible difference and the right one: a frosted panel three frames late is
+  worse than a solid panel that is not.
+- **`calm` clears the permanent `will-change` promotions** on the four menu icon dots, the
+  four link rows, the LED bar and the hero mark. A running animation promotes itself and lets
+  go afterwards.
+- **`calm` stops the about gallery drifting and leaning.** The photographs still reveal — the
+  observer does not need gsap — they just do not move. The garden drops to `dpr: 1` and stops
+  tracking the cursor.
+
+### The bugs that were actually causing the lag
+
+- **`garden.js` called `getBoundingClientRect()` on every `pointermove`.** That is up to a
+  thousand forced layout reads a second, each one landing in between the home scroll loop
+  writing `scrollTop` — a read-after-write layout thrash. It ran **whether or not the canvas
+  was on screen**, because the listener was attached for the whole life of the home page for
+  a lean nobody could see yet. The handler now stores client coordinates and `draw()`
+  converts them with **one rect read per frame, at a fixed point in it, before anything
+  writes**. The listeners are bound only while the garden is actually drawing. This is the
+  same bug the about gallery had on 2026-11-30 — **if a pointer handler touches layout, it is
+  wrong.**
+- **`dpr` was uncapped.** The backing store is its square, so an uncapped 3 on a phone is
+  nine times the fill of a 1x screen, cleared and repainted every frame with several hundred
+  bezier segments, for sharpness nobody can resolve past 2. Capped at 2, or 1 on `calm`.
+- **`letters.indexOf(l)` ran inside the per-frame paint loop**, twice per frame. `forEach`
+  already has the index.
+
+### Code splitting
+
+Entry chunk went **331.74 kB / 111.22 gzip to 253.80 / 80.21** — 28% off the gzipped
+critical path. Nothing was removed; two things moved off it.
+
+- **`gsap` is dynamically imported** via `src/motion.js`, which caches one promise (gsap
+  keeps global state in its ticker, so two instances would both drive rAF). Only the contact
+  shutter and the about gallery use it and **neither is on the home page**, where almost
+  everyone arrives — so almost everyone was paying 27kB gzipped for something that never ran.
+  `prefetchGsap()` runs from `App` on `requestIdleCallback`, so the chunk is in cache before
+  anyone navigates; that is the difference between a lazy import being free and being a stall
+  on the first click. Moving the shutter intro to CSS is what made this possible at all.
+- **`garden.js` is dynamically imported** in `GardenName`. It is the largest single module
+  and it draws one element at the very bottom of the home page behind a full page of
+  scrolling. **The import starts on mount, not on `active`** — waiting for the footer to be
+  revealed would save the download for people who never scroll that far, but the name is the
+  content there, not decoration, and arriving at an empty canvas on a slow connection is
+  worse. `GardenName` needs the `ready` **state**, not just the ref: the effects drive the
+  garden from props, and a ref being filled in is not a render, so without it the garden
+  would load and never be told to start.
+- **The Newsreader italic came out of the `index.html` font request**, one fewer woff2 before
+  first paint. See the contact section.
+
+### How this was verified
+
+No browser here, so **none of it has been looked at**. What was actually checked: `eslint`
+clean, `vite build` clean, and both rebuilt pages rendered to HTML with
+`renderToStaticMarkup` through a throwaway Vite SSR entry — which proves the markup and the
+heading hierarchy, and proves nothing at all about how any of it looks.
+
 ## Deploy and dependencies
 
 Reviewed 2026-11-13. The site is static — no server, no database, no forms, no inputs,
@@ -675,7 +784,9 @@ what gets published.
   between your two anchors first.
 - `.home-view` is its own scroll container with hijacked wheel + smooth easing
   (`HOME_SCROLL_SPEED` 0.85, `HOME_SCROLL_EASE`). Adding page length makes the scroll feel
-  slower — account for it. **Every scroll input goes through the `glide(delta)` helper**, never
+  slower — account for it. **The hijack only runs at the `full` motion tier** as of
+  2026-12-01; below it the browser scrolls the element natively. See Performance and device
+  tiers. **Every scroll input goes through the `glide(delta)` helper**, never
   `scrollTop` directly — it re-reads the element first so a native jump (tab to a link) can't
   desync the easing. Keyboard (arrows / space / PageUp-Down / Home / End) was wired through it
   on 2026-11-13; before that only `wheel` was handled, so keys snapped while the wheel eased.
@@ -685,5 +796,12 @@ what gets published.
   measured hero→pin handoff transforms. Don't rebuild any version of it. The story column
   is narrow on purpose and the right side of the page is meant to be empty.
 - `@media (prefers-reduced-motion: reduce)` near the bottom of `App.css` kills the infinite
-  animations. Any new `animation: … infinite` has to be added there.
+  animations. Any new `animation: … infinite` has to be added there. **Anything that starts
+  at `opacity: 0` and is revealed by a class needs its transition killed there instead** —
+  skipping the reveal rather than completing it leaves the element invisible. The
+  `:root[data-motion='calm']` block sits directly above it and is a different thing: a
+  capability, not a preference.
+- **There are only two JS files besides the three big ones**: `src/device.js` (motion tiers)
+  and `src/motion.js` (the cached gsap loader). Neither is large and both are documented in
+  Performance and device tiers.
 - Check it with `npx vite --port 5174` and `npx eslint src`.

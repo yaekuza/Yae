@@ -2,6 +2,8 @@
 // stems, leaves and roses, woven over and under the glyph, so the name reads
 // as one overgrown word instead of twelve decorated characters.
 
+import { motionTier, onMotionTier, reportFrame } from './device.js'
+
 const FONT = '"Instrument Serif", Georgia, serif'
 const BREATHE_PERIOD = 9000
 const LETTER_STAGGER = 95
@@ -331,7 +333,12 @@ export function createGarden(canvas, options = {}) {
 
   const text = options.text || ''
   const seed = options.seed || 20260211
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  /* Read once here and kept current through onMotionTier below, rather than
+     queried per frame. `still` is the old reduced-motion branch under its new
+     name; `calm` keeps the vines but stops them reaching for the cursor and
+     halves the resolution they are drawn at. */
+  let tier = motionTier()
+  let reduceMotion = tier === 'still'
 
   let colors = {
     bloom: options.color || '#ff4b18',
@@ -350,7 +357,10 @@ export function createGarden(canvas, options = {}) {
   let frame = null
   let bloomAt = null
   let now = 0
-  let pointer = null
+  let pointerClient = null
+  let framePointer = null
+  let pointerBound = false
+  let lastFrame = null
   const faces = {}
 
   function measure(ch) {
@@ -682,9 +692,9 @@ export function createGarden(canvas, options = {}) {
     let wx = 0
     let wy = 0
 
-    if (pointer) {
-      const dx = pointer[0] - x
-      const dy = pointer[1] - y
+    if (framePointer) {
+      const dx = framePointer[0] - x
+      const dy = framePointer[1] - y
       const d = Math.hypot(dx, dy)
       const reach = 300
       if (d < reach && d > 0.001) {
@@ -759,14 +769,28 @@ export function createGarden(canvas, options = {}) {
     const frameIndex = reduceMotion ? 0 : Math.floor(now / 120)
     const amp = reduceMotion ? 0 : Math.max(0.8, S * 0.01)
 
-    // Letters lean toward the cursor, which the stems inherit through warpPoint.
+    /* Letters lean toward the cursor, which the stems inherit through
+       warpPoint. The cursor arrives in client coordinates and is converted
+       here, which costs one getBoundingClientRect per frame at a fixed point
+       in it -- before anything in this function writes. Doing it in the
+       pointer handler instead cost one per event, up to a thousand a second
+       on a high-poll mouse, each one a forced layout read interleaved with
+       the home page's scroll loop writing scrollTop. That read-after-write is
+       a layout thrash, and it ran whether or not this canvas was on screen. */
+    framePointer = null
+
+    if (pointerClient && tier === 'full') {
+      const rect = canvas.getBoundingClientRect()
+      framePointer = [pointerClient[0] - rect.left, pointerClient[1] - rect.top]
+    }
+
     letters.forEach((l) => {
       let tx = 0
       let ty = 0
 
-      if (pointer && l.ch !== ' ') {
-        const dx = pointer[0] - l.x
-        const dy = pointer[1] - (l.y - S * 0.6)
+      if (framePointer && l.ch !== ' ') {
+        const dx = framePointer[0] - l.x
+        const dy = framePointer[1] - (l.y - S * 0.6)
         const d = Math.hypot(dx, dy)
         const reach = Math.max(260, S * 3.2)
         if (d < reach && d > 1) {
@@ -783,7 +807,7 @@ export function createGarden(canvas, options = {}) {
     })
 
     const paintLayer = (layer) => {
-      letters.forEach((l) => {
+      letters.forEach((l, index) => {
         if (l.ch === ' ' || !l.els) return
         const age = l.birth == null ? -1e6 : now - l.birth
 
@@ -792,7 +816,6 @@ export function createGarden(canvas, options = {}) {
           else if (el.layer === layer) drawElement(el, l, age, frameIndex, amp)
         })
 
-        const index = letters.indexOf(l)
         const next = letters[index + 1]
         if (l.tend && (!next || next.ch === ' ')) {
           const fr = easeOut((age - 150) / 450)
@@ -808,7 +831,16 @@ export function createGarden(canvas, options = {}) {
     paintLayer(1)
   }
 
-  function tick() {
+  /* The most expensive loop on the site, and therefore the honest place to
+     measure whether this device can afford it: the watchdog sees the real
+     cost of real work rather than a synthetic benchmark's. */
+  function tick(timestamp) {
+    if (lastFrame != null) {
+      reportFrame(timestamp - lastFrame)
+    }
+
+    lastFrame = timestamp
+
     now = performance.now()
     draw()
     frame = window.requestAnimationFrame(tick)
@@ -818,7 +850,13 @@ export function createGarden(canvas, options = {}) {
     const rect = canvas.getBoundingClientRect()
     if (!rect.width || !rect.height) return
 
-    dpr = window.devicePixelRatio || 1
+    /* Capped, because the backing store is the square of this: an uncapped
+       3 on a phone is nine times the fill of a 1x screen, cleared and
+       repainted every frame with several hundred bezier segments, for
+       sharpness nobody can resolve past 2. `calm` takes 1 and lets the
+       browser scale up -- at the size this is drawn, a slightly soft vine is
+       a better trade than a late frame. */
+    dpr = Math.min(window.devicePixelRatio || 1, tier === 'full' ? 2 : 1)
     W = rect.width
     H = rect.height
     canvas.width = Math.round(W * dpr)
@@ -832,12 +870,29 @@ export function createGarden(canvas, options = {}) {
   }
 
   function handlePointer(event) {
-    const rect = canvas.getBoundingClientRect()
-    pointer = [event.clientX - rect.left, event.clientY - rect.top]
+    pointerClient = [event.clientX, event.clientY]
   }
 
   function clearPointer() {
-    pointer = null
+    pointerClient = null
+  }
+
+  /* Bound only while the garden is actually drawing. These used to be
+     attached for the whole life of the home page, so the footer's canvas was
+     tracking the cursor through every pixel of the scroll above it, for a
+     lean nobody could see yet. */
+  function bindPointer() {
+    if (pointerBound || tier !== 'full') return
+    pointerBound = true
+    window.addEventListener('pointermove', handlePointer, { passive: true })
+    window.addEventListener('pointerleave', clearPointer)
+  }
+
+  function unbindPointer() {
+    if (!pointerBound) return
+    pointerBound = false
+    window.removeEventListener('pointermove', handlePointer)
+    window.removeEventListener('pointerleave', clearPointer)
   }
 
   build()
@@ -847,8 +902,23 @@ export function createGarden(canvas, options = {}) {
   if (observer) observer.observe(canvas)
   else window.addEventListener('resize', resize)
 
-  window.addEventListener('pointermove', handlePointer, { passive: true })
-  window.addEventListener('pointerleave', clearPointer)
+  /* A demotion has to reach the canvas, not just the stylesheet: it changes
+     the resolution the next resize paints at and whether the cursor is
+     tracked at all. The lean is left to ease back to zero on its own rather
+     than being zeroed here, so shedding load does not look like a glitch. */
+  const stopTierWatch = onMotionTier((next) => {
+    tier = next
+    reduceMotion = next === 'still'
+
+    if (next === 'full') {
+      if (frame) bindPointer()
+    } else {
+      unbindPointer()
+      pointerClient = null
+    }
+
+    resize()
+  })
 
   return {
     // Starts the growth run. Repeat calls are ignored so the name only blooms once.
@@ -871,18 +941,23 @@ export function createGarden(canvas, options = {}) {
     },
     setRunning(running) {
       if (running && !frame) {
+        bindPointer()
+        lastFrame = null
         frame = window.requestAnimationFrame(tick)
       } else if (!running && frame) {
         window.cancelAnimationFrame(frame)
         frame = null
+        lastFrame = null
+        unbindPointer()
+        pointerClient = null
       }
     },
     destroy() {
       if (frame) window.cancelAnimationFrame(frame)
       if (observer) observer.disconnect()
       else window.removeEventListener('resize', resize)
-      window.removeEventListener('pointermove', handlePointer)
-      window.removeEventListener('pointerleave', clearPointer)
+      stopTierWatch()
+      unbindPointer()
     },
   }
 }

@@ -1,5 +1,4 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import gsap from 'gsap'
 import './App.css'
 import GardenName from './GardenName'
 import yaetypeShot from './assets/yaetypeSS.webp'
@@ -7,6 +6,8 @@ import melographShot from './assets/Melograph.webp'
 import melostudioShot from './assets/melostudio.webp'
 import ariaShot from './assets/Aria.webp'
 import { cvHref, cvHrefNL, links } from './links'
+import { motionTier, onMotionTier, reportFrame } from './device.js'
+import { loadGsap, prefetchGsap } from './motion.js'
 import blueLogo from './assets/bluelogo.png'
 import orangeLogo from './assets/orangelogo.png'
 import pinkLogo from './assets/pinklogo.png'
@@ -187,9 +188,7 @@ function pickContactPhotoIndex() {
 // Vertical bars that wipe the figure. They cover on the way in, the photo is
 // swapped behind them, then they clear — so the swap itself is never seen.
 const SHUTTER_BARS = [0, 1, 2, 3, 4, 5, 6]
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const prefersReducedMotion = () => motionTier() === 'still'
 const contactPrimary = {
   value: links.email,
   href: `mailto:${links.email}`,
@@ -203,6 +202,18 @@ const contactChannels = [
   { label: 'CV (NL)', href: cvHrefNL, filename: 'Jorge Simoes CV (NL).pdf' },
 ]
 const projectFilters = ['ALL', ...Array.from(new Set(projects.map((project) => project.language)))]
+
+/* Re-renders the component that asks when the device gets demoted, so the
+   effects that build the expensive machinery can tear it back down. Reading
+   motionTier() inside an effect would catch the tier at setup and then never
+   hear about the change. */
+function useMotionTier() {
+  const [tier, setTier] = useState(motionTier)
+
+  useEffect(() => onMotionTier(setTier), [])
+
+  return tier
+}
 
 const MenuIcon = memo(function MenuIcon({ open }) {
   return (
@@ -341,8 +352,11 @@ function HeroName({ logo }) {
       </span>
       <span className="hero-last" aria-hidden="true">
         SIM
+        {/* No className: there is no .hero-logo rule and there was never one.
+            The mark is styled by `.hero-name img`, which at 0-0-1-1 also beats
+            a 0-0-1-0 class selector -- so the attribute was both dead and a
+            trap for whoever tried to use it. */}
         <img
-          className="hero-logo"
           src={logo}
           alt=""
           loading="eager"
@@ -478,6 +492,7 @@ function HomeFooter({ activeTheme, layerRef, onBackToTop, revealed }) {
 }
 
 function HomeView({ activeTheme, onNavigate, transitioning }) {
+  const motion = useMotionTier()
   const scrollRef = useRef()
   const underlayerRef = useRef()
   const [scrolled, setScrolled] = useState(false)
@@ -529,21 +544,36 @@ function HomeView({ activeTheme, onNavigate, transitioning }) {
   useEffect(() => {
     const scrollEl = scrollRef.current
 
-    if (!scrollEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    /* Below `full` this whole effect is skipped and the browser scrolls the
+       element itself. That is not a downgrade so much as a different trade:
+       the eased version below cancels the native scroll and writes scrollTop
+       from a rAF loop every frame, which puts the scroll on the main thread
+       and makes it contend with everything else there. On a device that is
+       already behind, a smooth scroll is the thing you feel being late.
+       Native scroll is handed to the compositor and cannot stutter this way. */
+    if (!scrollEl || motion !== 'full') {
       return undefined
     }
 
     let frame = null
+    let lastFrame = null
     let target = scrollEl.scrollTop
     let current = target
 
-    const tick = () => {
+    const tick = (timestamp) => {
+      if (lastFrame != null) {
+        reportFrame(timestamp - lastFrame)
+      }
+
+      lastFrame = timestamp
+
       const distance = target - current
 
       if (Math.abs(distance) < 0.5) {
         current = target
         scrollEl.scrollTop = current
         frame = null
+        lastFrame = null
         return
       }
 
@@ -564,6 +594,7 @@ function HomeView({ activeTheme, onNavigate, transitioning }) {
       target = Math.min(maxScroll, Math.max(0, target + delta))
 
       if (frame === null) {
+        lastFrame = null
         frame = window.requestAnimationFrame(tick)
       }
     }
@@ -649,7 +680,7 @@ function HomeView({ activeTheme, onNavigate, transitioning }) {
       scrollEl.removeEventListener('wheel', handleWheel)
       window.removeEventListener('keydown', handleKey)
     }
-  }, [])
+  }, [motion])
 
   // One-shot reveal for the ruled lines, index rows and display type.
   useEffect(() => {
@@ -764,40 +795,16 @@ function ContactView({ phase }) {
     lastContactPhotoIndex = photoIndex
   }, [photoIndex])
 
-  // Intro: the bars start covering the photo in CSS, so there is nothing to
-  // flash before gsap takes over. They clear downward.
-  useEffect(() => {
-    const bars = shutterRef.current?.children
+  /* The intro shutter is a CSS animation now -- see .contact-shutter span.
+     It used to be a gsap timeline in an effect, and that was the only reason
+     gsap had to be in the bundle before the first paint: the bars cover the
+     photo from CSS so nothing flashes, which meant a late gsap would have
+     left the photo covered. In CSS it cannot be late, and gsap is needed
+     only when someone actually clicks to swap.
 
-    if (!bars || bars.length === 0) {
-      return undefined
-    }
-
-    if (prefersReducedMotion()) {
-      gsap.set(bars, { scaleY: 0 })
-      return undefined
-    }
-
-    const intro = gsap
-      .timeline({ delay: 0.14 })
-      .set(bars, { transformOrigin: 'bottom center' })
-      .to(bars, {
-        scaleY: 0,
-        duration: 0.62,
-        ease: 'power3.inOut',
-        stagger: 0.055,
-      })
-
-    timelineRef.current = intro
-
-    return () => {
-      intro.kill()
-    }
-  }, [])
-
-  // Close down over the photo, swap it underneath, clear down again. One
-  // continuous downward motion rather than a symmetric open/close.
-  const handleSwapPhoto = useCallback(() => {
+     Close down over the photo, swap it underneath, clear down again -- one
+     continuous downward motion rather than a symmetric open/close. */
+  const handleSwapPhoto = useCallback(async () => {
     const bars = shutterRef.current?.children
     const nextIndex = () => setPhotoIndex((index) => (index + 1) % contactPhotos.length)
 
@@ -807,6 +814,16 @@ function ContactView({ phase }) {
     }
 
     if (timelineRef.current?.isActive()) {
+      return
+    }
+
+    const gsap = await loadGsap()
+
+    // Checked again on the far side of the await: the chunk is prefetched on
+    // idle so this is normally already resolved, but on a cold first click it
+    // is a real gap, and a second click inside it would start a second
+    // timeline over the first.
+    if (!shutterRef.current || timelineRef.current?.isActive()) {
       return
     }
 
@@ -913,6 +930,7 @@ function ContactView({ phase }) {
    by --drift, nothing is re-measured on resize, and nothing is read back from
    an element gsap is mid-transform on. */
 function AboutGallery({ photos, note }) {
+  const motion = useMotionTier()
   const wrapRef = useRef(null)
 
   useEffect(() => {
@@ -946,7 +964,11 @@ function AboutGallery({ photos, note }) {
 
     figures.forEach((figure) => reveal.observe(figure))
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    /* Below `full` the photographs still reveal, they just stop moving. The
+       drift and the lean are the two per-frame costs on this page and they
+       are both decoration -- a photograph that arrives without sliding is
+       not a worse photograph. */
+    if (motion !== 'full') {
       return () => reveal.disconnect()
     }
 
@@ -955,76 +977,126 @@ function AboutGallery({ photos, note }) {
     const drift = figures.map(
       (figure) => parseFloat(getComputedStyle(figure).getPropertyValue('--drift')) || 0,
     )
-    const moveY = figures.map((figure) =>
-      gsap.quickTo(figure, 'y', { duration: 0.5, ease: 'power2.out' }),
-    )
 
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches
-    const leanX = fine ? gsap.quickTo(wrap, 'x', { duration: 1.1, ease: 'power3.out' }) : null
-    const leanY = fine ? gsap.quickTo(wrap, 'y', { duration: 1.1, ease: 'power3.out' }) : null
 
-    let frame = null
-    let pointerX = 0
-    let pointerY = 0
-    let pointerDirty = false
+    /* gsap arrives asynchronously, so everything below it is wired up inside
+       the then() and `teardown` is what the effect's cleanup actually calls.
+       Until the chunk lands the photographs still reveal -- that is the
+       observer above, which does not need gsap -- they just do not drift. */
+    let teardown = () => reveal.disconnect()
+    let live = true
 
-    const tick = () => {
-      frame = null
-
-      const range = scroller.scrollHeight - scroller.clientHeight
-      const progress = range > 0 ? scroller.scrollTop / range : 0
-      figures.forEach((figure, i) => moveY[i]((progress - 0.5) * drift[i]))
-
-      if (pointerDirty && leanX) {
-        pointerDirty = false
-        leanX(pointerX * -14)
-        leanY(pointerY * -8)
-      }
-    }
-
-    const request = () => {
-      if (frame === null) {
-        frame = window.requestAnimationFrame(tick)
-      }
-    }
-
-    // Pointer lean, mouse only: pointermove fires for touch as well, and a
-    // gallery that jumps under a finger is worse than one that sits still.
-    const onMove = (event) => {
-      pointerX = (event.clientX / (window.innerWidth || 1)) * 2 - 1
-      pointerY = (event.clientY / (window.innerHeight || 1)) * 2 - 1
-      pointerDirty = true
-      request()
-    }
-
-    tick()
-    scroller.addEventListener('scroll', request, { passive: true })
-
-    if (fine) {
-      window.addEventListener('pointermove', onMove, { passive: true })
-    }
-
-    return () => {
-      reveal.disconnect()
-
-      if (frame !== null) {
-        window.cancelAnimationFrame(frame)
+    loadGsap().then((gsap) => {
+      if (!live) {
+        return
       }
 
-      scroller.removeEventListener('scroll', request)
+      const moveY = figures.map((figure) =>
+        gsap.quickTo(figure, 'y', { duration: 0.5, ease: 'power2.out' }),
+      )
+
+      const leanX = fine
+        ? gsap.quickTo(wrap, 'x', { duration: 1.1, ease: 'power3.out' })
+        : null
+      const leanY = fine
+        ? gsap.quickTo(wrap, 'y', { duration: 1.1, ease: 'power3.out' })
+        : null
+
+      let frame = null
+      let pointerX = 0
+      let pointerY = 0
+      let pointerDirty = false
+
+      let lastFrame = null
+
+      const tick = (timestamp) => {
+        frame = null
+
+        /* Reported like the home scroll and the garden are. This loop is
+           driven by scroll events rather than running continuously, so the
+           gaps between bursts are long -- the watchdog discards anything over
+           400ms and clears its window, so only a sustained run of real frames
+           during a real scroll can count. */
+        if (lastFrame != null) {
+          reportFrame(timestamp - lastFrame)
+        }
+
+        lastFrame = timestamp
+
+        const range = scroller.scrollHeight - scroller.clientHeight
+        const progress = range > 0 ? scroller.scrollTop / range : 0
+        figures.forEach((figure, i) => moveY[i]((progress - 0.5) * drift[i]))
+
+        if (pointerDirty && leanX) {
+          pointerDirty = false
+          leanX(pointerX * -14)
+          leanY(pointerY * -8)
+        }
+      }
+
+      const request = () => {
+        if (frame === null) {
+          frame = window.requestAnimationFrame(tick)
+        }
+      }
+
+      // Pointer lean, mouse only: pointermove fires for touch as well, and a
+      // gallery that jumps under a finger is worse than one that sits still.
+      const onMove = (event) => {
+        pointerX = (event.clientX / (window.innerWidth || 1)) * 2 - 1
+        pointerY = (event.clientY / (window.innerHeight || 1)) * 2 - 1
+        pointerDirty = true
+        request()
+      }
+
+      tick()
+      scroller.addEventListener('scroll', request, { passive: true })
 
       if (fine) {
-        window.removeEventListener('pointermove', onMove)
+        window.addEventListener('pointermove', onMove, { passive: true })
       }
 
-      figures.forEach((figure) => gsap.killTweensOf(figure))
-      gsap.killTweensOf(wrap)
+      teardown = () => {
+        reveal.disconnect()
+
+        if (frame !== null) {
+          window.cancelAnimationFrame(frame)
+        }
+
+        scroller.removeEventListener('scroll', request)
+
+        if (fine) {
+          window.removeEventListener('pointermove', onMove)
+        }
+
+        /* killTweensOf stops the tweens but leaves the last transform they
+           wrote on the element. On unmount that does not matter, but this
+           effect also tears down when the device is demoted mid-scroll, and
+           there the figures would freeze wherever the drift had them. */
+        figures.forEach((figure) => {
+          gsap.killTweensOf(figure)
+          gsap.set(figure, { clearProps: 'transform' })
+        })
+
+        gsap.killTweensOf(wrap)
+        gsap.set(wrap, { clearProps: 'transform' })
+      }
+    })
+
+    return () => {
+      live = false
+      teardown()
     }
-  }, [])
+  }, [motion])
 
   return (
     <section className="about-gallery-band">
-      <p className="about-note">{note}</p>
+      {/* Reveals with the dossier rather than on load: AboutView's observer
+          picks up everything marked data-reveal inside the view. */}
+      <p className="about-note" data-reveal>
+        {note}
+      </p>
 
       <div className="about-gallery" ref={wrapRef}>
         {photos.map((photo) => (
@@ -1320,6 +1392,14 @@ function App() {
     },
     [view],
   )
+
+  /* Warms the gsap chunk once the browser has nothing better to do. Contact
+     and about both need it and neither is the landing page, so by the time
+     anyone navigates there it is already in cache -- which is the difference
+     between loading it lazily and making the first click wait. */
+  useEffect(() => {
+    prefetchGsap()
+  }, [])
 
   useEffect(() => {
     const handlePopState = () => {
