@@ -735,6 +735,53 @@ named `home-*`; they are all `site-footer-*` now.
 - **Every page downloads the `garden` chunk now** (5.5KB gzipped), not just home. The import
   is still on mount rather than on `revealed`, so nobody arrives at an empty canvas.
 
+## The nav menu
+
+Rebuilt 2026-12-01 — *"i want it to be at all times only the 3 ... size and when hovered or
+open its extends to its basic position as of now and too when user scrolls down it dissapears
+and when user scrolls up it shows up… utilize gsap"*.
+
+- **`--menu-open` is the entire open/closed animation: one number, 0 to 1.** gsap tweens
+  exactly that property and CSS derives the width *and* the opacity of `>|<` and `MENU` from
+  it. One animated value means those three cannot drift out of step, and it leaves the open
+  width in CSS — which is why it can go on being `min(368px, 100vw - 16px)` and `100vw` on a
+  phone **without JS measuring anything**. Don't replace this with a width tween.
+- **It is registered with `@property` as a `<number>`.** gsap writes CSS variables unitless
+  (confirmed in `CSSPlugin.js` — it reads the computed value and only appends a unit if the
+  start had one), so the `calc()` is safe. The registration is the failure mode: a bad value
+  gets dropped and falls back to 0 rather than invalidating the `width` that depends on it and
+  collapsing the only navigation on the site.
+- **The CSS `:hover` fallback is scoped `:not(.has-engine)`, and that is not belt-and-braces.**
+  gsap reads the current computed value to tween *from*. If `:hover` were still setting it to
+  1, the first hover of a visit would already be at 1 before gsap looked — and the one hover
+  people notice most would be the one that did not animate. `.has-engine` lands when gsap does.
+- **`.menu-top` is flex-centred with the mark and the label out of flow.** It was a
+  `64px / 1fr / 64px` grid, which cannot survive the box closing to 54px: the side tracks
+  alone are wider than that, so the dots would be shoved off centre on the way down.
+- **`gsap.set(menu, { xPercent: -50, x: 0 })` runs before any `y` tween, and it is required.**
+  gsap reads transforms from the computed matrix, so `translateX(-50%)` on a 54px pill comes
+  back as `x: -27px`. Tweening `y` without normalising first would bake that in and the bar
+  would sit a half-width off once it expanded.
+- **Hide/show is imperative, off a ref, not React state.** It runs from a scroll handler and a
+  `setState` per qualifying event would re-render the menu while the page is moving. Nothing in
+  the DOM depends on it but a transform.
+- **One capturing `scroll` listener on `window`, and nothing else works.** Every page is its
+  own scroll container, so there is no window scroll to watch and no single element to attach
+  to. Scroll events don't bubble but they *are* dispatched down the capture path, so one
+  listener hears all four without the menu knowing which page is mounted. A changed
+  `event.target` is treated as a page change, not a gesture.
+- **It will not hide under a cursor or over an open panel** (`pinnedRef`), and not within
+  `MENU_HIDE_AFTER` (90px) of the top, where vanishing reads as a glitch rather than as making
+  room. `MENU_SCROLL_DELTA` (7px) is there so the jitter at the end of a flick doesn't flip it.
+- **Hover is mouse-only** (`event.pointerType === 'mouse'`). A tap fires `pointerenter` too,
+  and letting it through would leave a touch user expanded with nothing open. On touch the
+  width is driven by `open` alone.
+- **Still not keyboard-reachable.** The toggle is a `<nav>` with an `onClick`, not a button —
+  pre-existing, and the collapsed pill makes it worse rather than better, since the only
+  affordance now is five dots. Worth fixing; it was not in scope here.
+- **The `backdrop-filter: blur(7px)` on `.menu-top` re-snapshots every frame of the width
+  tween.** The `calm` tier already strips it. Watch this if the menu ever feels heavy.
+
 ## Performance and device tiers
 
 Added 2026-12-01, after Yae said things felt laggy and asked to "compile the project a bit

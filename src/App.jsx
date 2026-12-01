@@ -7,7 +7,7 @@ import melostudioShot from './assets/melostudio.webp'
 import ariaShot from './assets/Aria.webp'
 import { cvHref, cvHrefNL, links } from './links'
 import { motionTier, onMotionTier, reportFrame } from './device.js'
-import { loadGsap, prefetchGsap } from './motion.js'
+import { loadGsap } from './motion.js'
 import blueLogo from './assets/bluelogo.png'
 import orangeLogo from './assets/orangelogo.png'
 import pinkLogo from './assets/pinklogo.png'
@@ -315,9 +315,33 @@ const ThemeSelector = memo(function ThemeSelector({ activeThemeName, onThemeSele
   )
 })
 
+/* How far the menu travels to get out of the way: top: 12px plus its own 39px
+   of height, and a little over. */
+const MENU_HIDDEN_Y = -64
+/* Travel before a direction is believed. A scroll handler reading every event
+   would flip the menu on the jitter at the end of a flick. */
+const MENU_SCROLL_DELTA = 7
+/* And how far down the page hiding is allowed to start. Near the top the menu
+   vanishing reads as a glitch rather than as making room. */
+const MENU_HIDE_AFTER = 90
+
 function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChange }) {
   const [open, setOpen] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const [engine, setEngine] = useState(null)
   const menuRef = useRef()
+  const motion = useMotionTier()
+
+  /* The bar is a 54px pill of dots at rest and widens to the full 368px when
+     you reach for it or open it, so these two are one state as far as the
+     animation is concerned. */
+  const expanded = open || hovered
+
+  /* Read by the scroll handler below, which must not hide the bar out from
+     under a cursor or over an open panel. A ref and not the state itself
+     because that handler is imperative on purpose -- see its own note. */
+  const pinnedRef = useRef(false)
+  const hiddenRef = useRef(false)
 
   const toggleMenu = useCallback(() => {
     setOpen((current) => !current)
@@ -331,9 +355,163 @@ function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChang
     [onNavigate],
   )
 
+  /* Mouse only. A tap fires pointerenter too, and letting it through would
+     mean a touch user's first tap both expands and opens the menu, then a tap
+     anywhere else leaves it expanded with nothing open. On touch the width is
+     driven by `open` alone, which is the only signal that means anything
+     there. */
+  const handlePointerEnter = useCallback((event) => {
+    if (event.pointerType === 'mouse') {
+      setHovered(true)
+    }
+  }, [])
+
+  const handlePointerLeave = useCallback((event) => {
+    if (event.pointerType === 'mouse') {
+      setHovered(false)
+    }
+  }, [])
+
   useEffect(() => {
     onOpenChange(open)
   }, [onOpenChange, open])
+
+  useEffect(() => {
+    pinnedRef.current = expanded
+  }, [expanded])
+
+  /* gsap is a deferred chunk, so it is state and not just a ref: the two
+     effects below drive the menu from props and state, and they have to run
+     again once the engine exists. A ref being filled in is not a render --
+     the same reason GardenName keeps a `ready` flag. */
+  useEffect(() => {
+    let live = true
+
+    loadGsap().then((gsap) => {
+      if (live) {
+        setEngine(gsap)
+      }
+    })
+
+    return () => {
+      live = false
+    }
+  }, [])
+
+  /* CSS centres the bar with translateX(-50%). Restating that as xPercent
+     hands the transform to gsap without moving anything, which it has to be
+     before the y tweens below touch it -- gsap writes the whole transform,
+     so a tween of y alone would otherwise throw the centring away and the
+     bar would jump a half-width to the right the first time you scrolled. */
+  useEffect(() => {
+    if (engine && menuRef.current) {
+      engine.set(menuRef.current, { xPercent: -50, x: 0, y: 0 })
+    }
+  }, [engine])
+
+  /* The whole open/closed animation is this one number. --menu-open runs 0 to
+     1 and CSS derives the width from it, along with the opacity of the mark
+     and the label, so there is a single tweened value and no way for the
+     three of them to drift apart. It also leaves the open width in CSS,
+     where it can go on being min(368px, 100vw - 16px) and 100vw on a phone
+     without JS having to measure anything. */
+  useEffect(() => {
+    const menu = menuRef.current
+
+    if (!engine || !menu) {
+      return undefined
+    }
+
+    engine.to(menu, {
+      '--menu-open': expanded ? 1 : 0,
+      duration: motion === 'still' ? 0 : expanded ? 0.34 : 0.26,
+      // Out fast and settling, back in without the overshoot a bounce would
+      // give a box that is also a hit target.
+      ease: expanded ? 'power3.out' : 'power2.inOut',
+      overwrite: 'auto',
+    })
+
+    return undefined
+  }, [engine, expanded, motion])
+
+  /* Hide on the way down, show on the way up -- driven imperatively rather
+     than through state, because this runs off a scroll handler and a setState
+     per qualifying event would re-render the menu while the page is moving.
+     Nothing in the DOM depends on it except a transform, so there is nothing
+     for React to do here.
+
+     The listener is one capturing listener on window, and that is the only
+     thing that works: every page here is its own scroll container -- the
+     views are position: absolute, inset: 0 and scroll themselves -- so there
+     is no window scroll to watch and no single element to attach to either.
+     Scroll events do not bubble, but they are dispatched down the capture
+     path, so this hears all four without the menu ever knowing which page is
+     mounted. */
+  useEffect(() => {
+    const menu = menuRef.current
+
+    if (!engine || !menu) {
+      return undefined
+    }
+
+    let lastTop = 0
+    let lastTarget = null
+
+    const setHidden = (hide) => {
+      if (hide === hiddenRef.current) {
+        return
+      }
+
+      hiddenRef.current = hide
+
+      engine.to(menu, {
+        y: hide ? MENU_HIDDEN_Y : 0,
+        autoAlpha: hide ? 0 : 1,
+        duration: motion === 'still' ? 0 : hide ? 0.28 : 0.4,
+        ease: hide ? 'power2.in' : 'power3.out',
+        overwrite: 'auto',
+      })
+    }
+
+    const handleScroll = (event) => {
+      const target = event.target === document ? document.scrollingElement : event.target
+      const top = target?.scrollTop
+
+      if (typeof top !== 'number') {
+        return
+      }
+
+      // A different scroller is a page change, not a gesture: start again
+      // from wherever that page is and put the menu back.
+      if (target !== lastTarget) {
+        lastTarget = target
+        lastTop = top
+        setHidden(false)
+        return
+      }
+
+      const delta = top - lastTop
+
+      if (Math.abs(delta) < MENU_SCROLL_DELTA) {
+        return
+      }
+
+      lastTop = top
+
+      if (pinnedRef.current) {
+        setHidden(false)
+        return
+      }
+
+      setHidden(top > MENU_HIDE_AFTER && delta > 0)
+    }
+
+    window.addEventListener('scroll', handleScroll, { capture: true, passive: true })
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll, { capture: true })
+    }
+  }, [engine, motion])
 
   useEffect(() => {
     if (!open) {
@@ -356,9 +534,22 @@ function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChang
   return (
     <nav
       ref={menuRef}
-      className={`portfolio-menu theme-${activeThemeName} ${open ? 'is-open' : ''}`}
+      className={[
+        'portfolio-menu',
+        `theme-${activeThemeName}`,
+        open ? 'is-open' : '',
+        // Tells CSS to stop handling the width itself. Until gsap lands, a
+        // :hover rule opens the pill so the only navigation on the site is
+        // never dead; from here on gsap writes --menu-open inline and that
+        // rule is outranked.
+        engine ? 'has-engine' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       aria-label="Primary navigation"
       onClick={toggleMenu}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
     >
       <div className="menu-top">
         <span className="menu-mark" aria-hidden="true">
@@ -1393,14 +1584,6 @@ function App() {
     },
     [view],
   )
-
-  /* Warms the gsap chunk once the browser has nothing better to do. Contact
-     and about both need it and neither is the landing page, so by the time
-     anyone navigates there it is already in cache -- which is the difference
-     between loading it lazily and making the first click wait. */
-  useEffect(() => {
-    prefetchGsap()
-  }, [])
 
   useEffect(() => {
     const handlePopState = () => {

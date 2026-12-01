@@ -2071,11 +2071,39 @@ button.contact-figure {
   top: 14px;
 }
 
+/* Registered so --menu-open is a number and not a string. gsap writes it
+   unitless, which is what the calc() below needs, but a typed property also
+   means that if anything ever wrote "0.5px" into it the browser would drop
+   that value and fall back to 0 -- rather than invalidating the width that
+   depends on it and collapsing the only navigation on the site. */
+@property --menu-open {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* A 54px pill of five dots until you reach for it, from 2026-12-01. Hovering
+   it or opening it widens it to the 368px bar it used to be at all times, and
+   scrolling down takes it off the top of the screen until you scroll back up
+   -- that part is gsap, in PortfolioMenu.
+
+   --menu-open is the whole of the open/closed animation: one number, 0 to 1,
+   which gsap tweens and which the width here and the opacity of the mark and
+   the label below are all derived from. One animated value means those three
+   cannot drift out of step with each other, and it leaves the open width in
+   CSS, where it can go on being responsive without JS measuring anything --
+   see the 420px block, which only has to change what open means. */
 .portfolio-menu {
   --theme-color: #ff4b18;
   --menu-line: #f2f2f20f;
   --menu-gap: 4px;
-  width: min(368px, calc(100vw - 16px));
+  --menu-collapsed-w: 54px;
+  --menu-open-w: min(368px, calc(100vw - 16px));
+  --menu-open: 0;
+  width: calc(
+    var(--menu-collapsed-w) + var(--menu-open) *
+      (var(--menu-open-w) - var(--menu-collapsed-w))
+  );
   color: #ffffff;
   position: fixed;
   top: 12px;
@@ -2084,6 +2112,30 @@ button.contact-figure {
   z-index: 10;
   font-family: var(--font-mono);
   transform-origin: top center;
+}
+
+/* Progressive enhancement, and here it is not optional: this is the only
+   navigation on the site. gsap arrives as a deferred chunk, so for the first
+   moments of a visit -- and for the whole of it, if that chunk never lands --
+   the pill opens on :hover through CSS alone.
+
+   :not(.has-engine) on all of it, and that is not belt-and-braces. gsap reads
+   the current computed value of --menu-open to tween from, so if :hover were
+   still setting it to 1 the first hover of the visit would have already
+   arrived at 1 before gsap looked -- and the one hover people notice most
+   would be the one that did not animate. */
+.portfolio-menu:not(.has-engine):hover,
+.portfolio-menu:not(.has-engine).is-open {
+  --menu-open: 1;
+}
+
+.portfolio-menu:not(.has-engine) {
+  transition: width 320ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.portfolio-menu:not(.has-engine) .menu-mark,
+.portfolio-menu:not(.has-engine) .menu-label {
+  transition: opacity 240ms ease;
 }
 
 .portfolio-menu.theme-ember {
@@ -2098,11 +2150,17 @@ button.contact-figure {
   --theme-color: #5517ff;
 }
 
+/* Was a 64px / 1fr / 64px grid, which cannot survive the box closing to
+   54px: the two side tracks alone are wider than that, so the dots would be
+   shoved off centre on the way down and arrive squashed. Centring the icon
+   with flex and taking the mark and the label out of flow means the width
+   changes one thing only -- how much of them there is room to see. */
 .menu-top {
   height: 39px;
-  display: grid;
-  grid-template-columns: 64px 1fr 64px;
+  display: flex;
   align-items: center;
+  justify-content: center;
+  overflow: hidden;
   background: var(--menu-line);
   backdrop-filter: blur(7px);
   -webkit-backdrop-filter: blur(7px);
@@ -2112,30 +2170,38 @@ button.contact-figure {
   z-index: 2;
 }
 
+/* Held back until the pill is past half open, so neither of these is briefly
+   legible on top of the dots. opacity clamps to 0 and 1 on its own, so the
+   ends of this ramp need no clamp() around them. */
 .menu-mark {
-  display: flex;
-  align-items: center;
-  padding-left: 6px;
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
   font-family: var(--font-mono);
   font-size: 19px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0;
+  opacity: calc(var(--menu-open) * 2.4 - 1.4);
 }
 
 .menu-label {
-  justify-self: end;
-  padding-right: 10px;
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
   font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 700;
   line-height: 1;
+  opacity: calc(var(--menu-open) * 2.4 - 1.4);
 }
 
 .menu-icon {
   width: 30px;
   height: 18px;
-  justify-self: center;
+  flex: none;
   position: relative;
 }
 
@@ -2803,8 +2869,9 @@ button.contact-figure {
 }
 
 @media (max-width: 420px) {
+  /* Only what open means changes. The pill is the same 54px here. */
   .portfolio-menu {
-    width: 100vw;
+    --menu-open-w: 100vw;
   }
 
   .hero-name {
