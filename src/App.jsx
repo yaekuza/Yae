@@ -343,20 +343,30 @@ const MENU_HIDE_AFTER = 90
 function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChange }) {
   const [open, setOpen] = useState(false)
   const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
   const [engine, setEngine] = useState(null)
   const menuRef = useRef()
+  const toggleRef = useRef(null)
   const motion = useMotionTier()
 
   /* The bar is a 54px pill of dots at rest and widens to the full 368px when
-     you reach for it or open it, so these two are one state as far as the
-     animation is concerned. */
-  const expanded = open || hovered
+     you reach for it, open it, or tab into it, so these three are one state
+     as far as the animation is concerned. Focus counts because a keyboard
+     user has no way to hover: without it, tabbing to the only navigation on
+     the site would land you on five dots with no label. */
+  const expanded = open || hovered || focused
 
   /* Read by the scroll handler below, which must not hide the bar out from
      under a cursor or over an open panel. A ref and not the state itself
      because that handler is imperative on purpose -- see its own note. */
   const pinnedRef = useRef(false)
   const hiddenRef = useRef(false)
+  /* The scroll handler's own show/hide, published so the focus effect can
+     reach it. Tabbing has to be able to bring the bar back on its own: the
+     eased scroll routes the arrow keys through a glide, so a keyboard user
+     scrolling down hides the menu, and without this the way back to it would
+     be to scroll up again. */
+  const setHiddenRef = useRef(null)
 
   const toggleMenu = useCallback(() => {
     setOpen((current) => !current)
@@ -387,12 +397,32 @@ function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChang
     }
   }, [])
 
+  const handleFocus = useCallback(() => {
+    setFocused(true)
+  }, [])
+
+  /* React's onBlur is focusout, so it fires when focus moves between two
+     children of the menu as well as when it leaves. relatedTarget is where
+     focus went, and only a destination outside this nav counts as leaving --
+     which also closes the panel, the keyboard's version of the outside click
+     below. */
+  const handleBlur = useCallback((event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      setFocused(false)
+      setOpen(false)
+    }
+  }, [])
+
   useEffect(() => {
     onOpenChange(open)
   }, [onOpenChange, open])
 
   useEffect(() => {
     pinnedRef.current = expanded
+
+    if (expanded) {
+      setHiddenRef.current?.(false)
+    }
   }, [expanded])
 
   /* gsap is a deferred chunk, so it is state and not just a ref: the two
@@ -479,14 +509,23 @@ function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChang
 
       hiddenRef.current = hide
 
+      /* opacity and not autoAlpha, which would add visibility: hidden and
+         take the bar out of the tab order -- and since the same scroll it
+         hides on can come from the arrow keys, that would leave a keyboard
+         user with no way back to the only navigation on the site. MENU_HIDDEN_Y
+         puts it wholly above the viewport, so it is unreachable by a cursor
+         either way; it just stays reachable by Tab, and the focus effect
+         above brings it straight back. */
       engine.to(menu, {
         y: hide ? MENU_HIDDEN_Y : 0,
-        autoAlpha: hide ? 0 : 1,
+        opacity: hide ? 0 : 1,
         duration: motion === 'still' ? 0 : hide ? 0.28 : 0.4,
         ease: hide ? 'power2.in' : 'power3.out',
         overwrite: 'auto',
       })
     }
+
+    setHiddenRef.current = setHidden
 
     const handleScroll = (event) => {
       const target = event.target === document ? document.scrollingElement : event.target
@@ -524,6 +563,7 @@ function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChang
     window.addEventListener('scroll', handleScroll, { capture: true, passive: true })
 
     return () => {
+      setHiddenRef.current = null
       window.removeEventListener('scroll', handleScroll, { capture: true })
     }
   }, [engine, motion])
@@ -539,10 +579,23 @@ function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChang
       }
     }
 
+    /* Escape closes it and puts focus back on the toggle, rather than
+       dropping it on the body -- otherwise closing the menu from the
+       keyboard loses your place in the page and the next Tab starts over
+       from the top. */
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        toggleRef.current?.focus()
+      }
+    }
+
     document.addEventListener('pointerdown', handleOutsideClick)
+    document.addEventListener('keydown', handleEscape)
 
     return () => {
       document.removeEventListener('pointerdown', handleOutsideClick)
+      document.removeEventListener('keydown', handleEscape)
     }
   }, [open])
 
@@ -562,17 +615,34 @@ function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChang
         .filter(Boolean)
         .join(' ')}
       aria-label="Primary navigation"
-      onClick={toggleMenu}
+      onBlur={handleBlur}
+      onFocus={handleFocus}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
     >
-      <div className="menu-top">
+      {/* A button, and it had to become one: this was a div with the click
+          handler on the nav around it, so the only navigation on the site
+          could not be reached by Tab at all. The collapsed pill made that
+          worse rather than better -- there is nothing to see but five dots
+          until something focuses it.
+
+          The handler moved off the nav with it, which also fixes a smaller
+          thing: clicking the open panel's own background used to toggle the
+          menu shut. */}
+      <button
+        type="button"
+        className="menu-top"
+        ref={toggleRef}
+        aria-expanded={open}
+        aria-label={open ? 'Close menu' : 'Open menu'}
+        onClick={toggleMenu}
+      >
         <span className="menu-mark" aria-hidden="true">
           &gt;|&lt;
         </span>
         <MenuIcon open={open} />
         <span className="menu-label">MENU</span>
-      </div>
+      </button>
 
       {/* inert, not aria-hidden: clicking a link closes the menu while that
           link still holds focus, and aria-hidden over a focused element is
@@ -586,7 +656,164 @@ function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChang
   )
 }
 
-function HeroName({ logo }) {
+/* The boot gate, 2026-12-01. "user comes in the page and only sees jorge
+   simoes and nothing else no navbar no nothing. when the page is loaded
+   properly the favicon will stop in one of the directions north south west
+   or east ... and then the content will show up with a fade in."
+
+   The mark used to turn forever on the home hero. Making it a real indicator
+   means it has to stop, so the infinite spin is gone from the page and lives
+   only here, for as long as there is something to wait for. */
+
+/* Long enough that the mark is read as an indicator rather than seen as a
+   flicker, on a repeat visit where the fonts are already cached and `ready`
+   settles in about fifty milliseconds. */
+const BOOT_MIN_MS = 450
+/* And the escape hatch. If Google Fonts is blocked or slow, document.fonts
+   .ready can hang for a long time or never settle at all, and a loader that
+   can trap someone on a black screen is worse than an unstyled page. */
+const BOOT_MAX_MS = 4000
+/* A beat between the mark landing and the page arriving, so they read as two
+   events and not one. */
+const BOOT_SETTLE_MS = 160
+
+const MARK_CYCLE_MS = 4000
+/* Where hero-logo-turn comes to rest. It is already a four-step tick with a
+   small overshoot on each quarter, not a constant spin: it reaches each
+   angle at `at` and holds it until `at + 0.15` of the cycle. So the four
+   cardinal stops Yae asked for are the animation's own, and landing on one
+   is a matter of stopping the clock on a plateau rather than of choosing an
+   angle and animating to it. */
+const MARK_DWELLS = [
+  { at: 0.1, angle: 90 },
+  { at: 0.35, angle: 180 },
+  { at: 0.6, angle: 270 },
+  { at: 0.85, angle: 360 },
+]
+/* Aim at the middle of a plateau, not its leading edge. Each one is 600ms
+   wide, so a setTimeout that fires late -- and under a first paint's worth of
+   work it will -- still lands on the right angle with 300ms to spare either
+   side. This is the whole reason no angle has to be measured. */
+const MARK_DWELL_CENTRE = 0.075
+
+function nextMarkStop(mark) {
+  const animation =
+    mark && typeof mark.getAnimations === 'function' ? mark.getAnimations()[0] : null
+  const currentTime = animation ? Number(animation.currentTime) : Number.NaN
+
+  /* No animation to read: reduced motion kills it outright, and so does an
+     engine without the Web Animations API. Nothing is turning, so there is
+     nothing to land -- take the rest position now. */
+  if (!Number.isFinite(currentTime)) {
+    return { wait: 0, angle: 0 }
+  }
+
+  const phase = ((currentTime % MARK_CYCLE_MS) + MARK_CYCLE_MS) % MARK_CYCLE_MS
+
+  for (let i = 0; i < MARK_DWELLS.length; i += 1) {
+    const centre = (MARK_DWELLS[i].at + MARK_DWELL_CENTRE) * MARK_CYCLE_MS
+
+    if (centre > phase) {
+      return { wait: centre - phase, angle: MARK_DWELLS[i].angle }
+    }
+  }
+
+  // Past the last plateau: the first one of the next turn.
+  const first = MARK_DWELLS[0]
+
+  return {
+    wait: MARK_CYCLE_MS - phase + (first.at + MARK_DWELL_CENTRE) * MARK_CYCLE_MS,
+    angle: first.angle,
+  }
+}
+
+/* Returns the angle the mark has stopped at -- null while it is still
+   turning -- and whether the page behind may come in yet. */
+function useBoot(markRef) {
+  const [markAngle, setMarkAngle] = useState(null)
+  const [booted, setBooted] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    let fired = false
+    const timers = []
+    const startedAt = performance.now()
+
+    const land = () => {
+      if (fired || !live) {
+        return
+      }
+
+      fired = true
+
+      const { wait, angle } = nextMarkStop(markRef.current)
+
+      timers.push(
+        window.setTimeout(() => {
+          if (!live) {
+            return
+          }
+
+          setMarkAngle(angle)
+          timers.push(
+            window.setTimeout(() => {
+              if (live) {
+                setBooted(true)
+              }
+            }, BOOT_SETTLE_MS),
+          )
+        }, wait),
+      )
+    }
+
+    /* What "loaded properly" is taken to mean, and deliberately not the load
+       event. That waits on every subresource, and the things left after
+       these two -- project screenshots below the fold, a theme logo nobody
+       has switched to -- are not what anyone is waiting for. These two are:
+       the fonts, because the name is set in Space Mono 700 and reflows
+       visibly without it, and the mark, because it is the indicator. */
+    const fonts = document.fonts ? document.fonts.ready.catch(() => {}) : Promise.resolve()
+
+    const mark = new Promise((resolve) => {
+      const node = markRef.current
+
+      if (!node || node.complete) {
+        resolve()
+        return
+      }
+
+      node.addEventListener('load', resolve, { once: true })
+      node.addEventListener('error', resolve, { once: true })
+    })
+
+    Promise.all([fonts, mark]).then(() => {
+      if (!live) {
+        return
+      }
+
+      timers.push(
+        window.setTimeout(land, Math.max(0, BOOT_MIN_MS - (performance.now() - startedAt))),
+      )
+    })
+
+    timers.push(window.setTimeout(land, BOOT_MAX_MS))
+
+    return () => {
+      live = false
+      timers.forEach((timer) => window.clearTimeout(timer))
+    }
+  }, [markRef])
+
+  return { booted, markAngle }
+}
+
+/* `markAngle` is null while the mark is still turning and a cardinal once the
+   boot gate has landed it. Both copies of the name take it -- the one on the
+   boot screen and the one on the home hero -- so that when the boot screen
+   fades out over the hero behind it, the two marks are at the same angle and
+   the crossfade is invisible. They are otherwise identical by construction,
+   being the same component centred the same way. */
+function HeroName({ logo, markAngle, markRef }) {
   return (
     <h1 className="hero-name" aria-label="Jorge Simões">
       <span className="hero-first" aria-hidden="true">
@@ -599,11 +826,17 @@ function HeroName({ logo }) {
             a 0-0-1-0 class selector -- so the attribute was both dead and a
             trap for whoever tried to use it. */}
         <img
+          ref={markRef}
           src={logo}
           alt=""
           loading="eager"
           decoding="sync"
           fetchPriority="high"
+          style={
+            markAngle == null
+              ? undefined
+              : { animation: 'none', transform: `rotate(${markAngle}deg)` }
+          }
         />
         ES
       </span>
@@ -1079,7 +1312,7 @@ function SiteFooter({ activeTheme, scrollerRef }) {
   )
 }
 
-function HomeView({ activeTheme, onNavigate, transitioning }) {
+function HomeView({ activeTheme, markAngle, onNavigate, transitioning }) {
   const motion = useMotionTier()
   const scrollRef = useRef()
   const [scrolled, setScrolled] = useState(false)
@@ -1158,7 +1391,7 @@ function HomeView({ activeTheme, onNavigate, transitioning }) {
     >
       <div className="page-skin">
         <div className="home-hero">
-          <HeroName logo={activeTheme.logo} />
+          <HeroName logo={activeTheme.logo} markAngle={markAngle} />
 
           <div className="home-hero-meta" aria-hidden="true">
             <span className="home-hero-meta-item is-bottom-left">FRONT-END DEVELOPER</span>
@@ -1710,6 +1943,8 @@ function App() {
   const [view, setView] = useState(getViewFromHash)
   const [transitionPhase, setTransitionPhase] = useState('idle')
   const [menuOpen, setMenuOpen] = useState(false)
+  const markRef = useRef(null)
+  const { booted, markAngle } = useBoot(markRef)
   const activeTheme = themes.find((theme) => theme.name === activeThemeName) ?? themes[1]
 
   const handleThemeSelect = useCallback((themeName) => {
@@ -1782,28 +2017,49 @@ function App() {
 
   return (
     <main
-      className={`portfolio-page theme-${activeThemeName} ${menuOpen ? 'menu-is-open' : ''}`}
+      className={[
+        'portfolio-page',
+        `theme-${activeThemeName}`,
+        menuOpen ? 'menu-is-open' : '',
+        booted ? 'is-booted' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       aria-label="Jorge Simoes portfolio"
     >
-      <PortfolioMenu
-        activeThemeName={activeThemeName}
-        onNavigate={handleNavigate}
-        onOpenChange={setMenuOpen}
-        onThemeSelect={handleThemeSelect}
-      />
-      {view === 'about' ? (
-        <AboutView onNavigate={handleNavigate} phase={transitionPhase} />
-      ) : view === 'contact' ? (
-        <ContactView phase={transitionPhase} />
-      ) : view === 'projects' ? (
-        <ProjectsView phase={transitionPhase} />
-      ) : (
-        <HomeView
-          activeTheme={activeTheme}
+      {/* The same name, the same component, the same centring as the home
+          hero behind it -- which is what lets it fade out over the hero
+          without anything appearing to move. It covers every entry URL, so
+          a deep link to /#about gets the same arrival as the front door. */}
+      <div className={`boot-screen ${booted ? 'is-done' : ''}`} aria-hidden={booted}>
+        <HeroName logo={activeTheme.logo} markAngle={markAngle} markRef={markRef} />
+      </div>
+
+      {/* inert, not just transparent: until the mark lands there is nothing
+          here to tab into, click or read out, and an opacity of 0 alone would
+          hide none of that. */}
+      <div className="page-content" inert={!booted}>
+        <PortfolioMenu
+          activeThemeName={activeThemeName}
           onNavigate={handleNavigate}
-          transitioning={transitionPhase === 'out'}
+          onOpenChange={setMenuOpen}
+          onThemeSelect={handleThemeSelect}
         />
-      )}
+        {view === 'about' ? (
+          <AboutView onNavigate={handleNavigate} phase={transitionPhase} />
+        ) : view === 'contact' ? (
+          <ContactView phase={transitionPhase} />
+        ) : view === 'projects' ? (
+          <ProjectsView phase={transitionPhase} />
+        ) : (
+          <HomeView
+            activeTheme={activeTheme}
+            markAngle={markAngle}
+            onNavigate={handleNavigate}
+            transitioning={transitionPhase === 'out'}
+          />
+        )}
+      </div>
     </main>
   )
 }

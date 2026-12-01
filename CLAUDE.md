@@ -792,6 +792,73 @@ at all until the footer gave them a reason to.
 - `reportFrame` is fed by this loop, so the device watchdog now samples all four pages rather
   than only home.
 
+## The boot gate
+
+Added 2026-12-01 — *"user comes in the page and only sees jorge simoes and nothing else no
+navbar no nothing. when the page is loaded properly the favicon will stop in one of the
+directions north south west or east ... and then the content will show up with a fade in"*.
+
+- **The hero mark no longer turns forever.** It turned for the life of the home page; making it
+  a real indicator means it has to stop, so the spin now belongs to the boot gate and ends
+  there. `will-change: transform` came off with it — a composited layer held for the whole
+  visit by two copies of the mark, to spare one frame a promotion hitch.
+- **The landing angle is the animation's own.** `hero-logo-turn` was already a four-step tick
+  with an overshoot, resting at 90 / 180 / 270 / 360 and holding each for 15% of the cycle. So
+  nothing measures an angle or animates to one: `useBoot` reads the running animation's
+  `currentTime`, waits until the **middle** of the next plateau, and writes `animation: none`
+  plus that plateau's angle inline. The plateaus are 600ms wide, so a `setTimeout` firing late
+  under first-paint load still lands on the right angle with 300ms to spare either side.
+  **If `hero-logo-turn` is ever re-timed, `MARK_DWELLS` has to be re-derived with it.**
+- **Both copies of the name take `markAngle`.** The boot screen's and the home hero's. They are
+  the same component centred the same way — `.hero-name` is absolute at 50/50 and `.home-hero`
+  is a 100vh box at the top of the viewport — so matching the angle is the last thing needed
+  to make the crossfade look like nothing happening.
+- **"Loaded" is fonts plus the mark, deliberately not the `load` event.** `load` waits on every
+  subresource, and what is left after those two — screenshots below the fold, a theme logo
+  nobody has switched to — is not what anyone is waiting for. The name is Space Mono 700 and
+  reflows visibly without it; the mark *is* the indicator.
+- **`BOOT_MAX_MS` is not optional.** `document.fonts.ready` can hang indefinitely if Google
+  Fonts is blocked, and a loader that can trap someone on a black screen is worse than an
+  unstyled page. `BOOT_MIN_MS` is the other end: long enough that a warm cache reads as an
+  indicator rather than a flicker.
+- **`.page-content` is `inert` while booting, not just transparent.** Opacity alone hides
+  nothing from Tab, a click or a screen reader.
+- It covers every entry URL, so a deep link to `/#about` gets the same arrival as the front
+  door. **Known and accepted:** about's reveal observers are geometric and fire behind the
+  boot screen, so on a deep link that page fades in already revealed rather than staggering.
+  The fade is the entrance there.
+
+## Focus
+
+Reworked 2026-12-01 — *"when the user pressing tab is able to locate himself on all of the
+hyperlinks etc"*. Verified by rendering all four pages and walking every `a` and `button` in
+DOM order; do that again rather than eyeballing it.
+
+- **The menu toggle was not reachable at all.** It was a `<div>` with the click handler on the
+  `<nav>` around it, so the only navigation on the site could not be tabbed to — and the
+  collapsed pill made that worse, since there is nothing to see but five dots until something
+  focuses it. It is a `<button>` with `aria-expanded` now. Moving the handler off the nav also
+  stopped a click on the open panel's own background toggling the menu shut.
+- **One ring, `--focus-ring`, on `.portfolio-page`.** It was eight separate
+  `1px solid #ffffff` declarations and nothing at all on the toggle, the page links or the
+  theme swatches. The fallback is `:where(.portfolio-page) :where(a, button, [tabindex])
+  :focus-visible` — **`:where()` contributes no specificity**, so it weighs 0-0-1-0 and every
+  bespoke `.something:focus-visible` still wins the properties it declares while inheriting the
+  outline. Nothing interactive can end up with an invisible focus state.
+- **Focus expands the pill**, because a keyboard user cannot hover. `expanded` is
+  `open || hovered || focused`.
+- **The scroll-hide uses `opacity`, not `autoAlpha`.** `autoAlpha` adds `visibility: hidden`,
+  which takes the bar out of the tab order — and since the eased scroll routes the arrow keys
+  through its glide, a keyboard user scrolling down would hide the menu and have no way back
+  to it. `MENU_HIDDEN_Y` puts it wholly above the viewport so a cursor cannot reach it either
+  way; it just stays tabbable, and focusing it calls the scroll handler's own `setHidden(false)`
+  through `setHiddenRef`.
+- **Escape closes the menu and returns focus to the toggle**, rather than dropping it on the
+  body and making the next Tab start from the top of the page.
+- **Focus leaving the nav closes it** — the keyboard's version of the outside click.
+  `onBlur` is `focusout`, so it checks `relatedTarget` is outside before acting.
+- **Space never activates a page-down on a focused button or link** — see the eased scroll.
+
 ## The nav menu
 
 Rebuilt 2026-12-01 — *"i want it to be at all times only the 3 ... size and when hovered or
