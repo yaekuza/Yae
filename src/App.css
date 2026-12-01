@@ -561,16 +561,28 @@
   outline-offset: 4px;
 }
 
-/* The home page is two stacked layers: an opaque skin that scrolls, and the
-   footer pinned underneath it. The last viewport of scroll lifts the skin off
-   and uncovers the footer, which never moves. */
-.home-skin {
+/* Every page is two stacked layers: an opaque skin that scrolls, and the
+   footer pinned underneath it. The last half-viewport of scroll lifts the
+   skin off and uncovers the footer, which never moves.
+
+   This was home's alone until 2026-12-01. The other three had the footer as
+   an ordinary last block, which is not the same thing at all and read as a
+   different site: a block arrives from below as you reach it, and this is
+   uncovered by the page sliding off it.
+
+   min-height: 100vh is what makes the trick work on a short page. The footer
+   is sticky at the bottom of the scrollport from the first frame, so if the
+   skin were shorter than the viewport there would be nothing covering it and
+   it would simply be on screen -- which is what projects, with four rows,
+   would have done. */
+.page-skin {
   position: relative;
   z-index: 1;
+  min-height: 100vh;
   background: #000000;
 }
 
-.home-skin::after {
+.page-skin::after {
   content: '';
   position: absolute;
   left: 0;
@@ -580,19 +592,23 @@
   background: rgba(255, 255, 255, 0.16);
 }
 
-.home-underlayer {
+/* The footer layer, on all four pages. It was .home-underlayer at `height:
+   50%`, which inside a view-layer that is inset: 0 of a 100vh page is 50vh
+   said the long way round -- so this is the same size it always was, now
+   stated in a unit that does not need its parent to have a definite height. */
+.site-footer-layer {
   position: sticky;
   bottom: 0;
   z-index: 0;
-  height: 50%;
-  min-height: 50%;
+  height: 50vh;
+  min-height: 320px;
   /* Clipped: anything bleeding past this box would count toward the scroll
      height and push the footer out from under the skin. */
   overflow: hidden;
   background: #050505;
 }
 
-.home-footer {
+.site-footer {
   position: relative;
   height: 100%;
   display: flex;
@@ -601,7 +617,7 @@
   padding: clamp(18px, 3.5vh, 38px) clamp(22px, 4vw, 64px) clamp(20px, 3.4vh, 40px);
 }
 
-.home-footer-base {
+.site-footer-base {
   /* Three tracks so the links stay optically centred no matter how wide the
      back-to-top control gets. */
   display: grid;
@@ -615,19 +631,19 @@
     transform 720ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.home-underlayer.is-revealed .home-footer-base {
+.site-footer-layer.is-revealed .site-footer-base {
   opacity: 1;
   transform: translate3d(0, 0, 0);
   transition-delay: 120ms;
 }
 
-.home-footer-name {
+.site-footer-name {
   position: relative;
   flex: 1;
   min-height: 0;
 }
 
-.home-footer-canvas {
+.site-footer-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -635,7 +651,7 @@
   display: block;
 }
 
-.home-footer-links {
+.site-footer-links {
   grid-column: 2;
   display: flex;
   align-items: center;
@@ -644,7 +660,7 @@
   flex-wrap: wrap;
 }
 
-.home-footer-top {
+.site-footer-top {
   grid-column: 3;
   justify-self: end;
   display: inline-flex;
@@ -662,12 +678,12 @@
   transition: color 180ms ease;
 }
 
-.home-footer-top:hover,
-.home-footer-top:focus-visible {
+.site-footer-top:hover,
+.site-footer-top:focus-visible {
   color: var(--theme-color);
 }
 
-.home-footer-top-mark {
+.site-footer-top-mark {
   width: 24px;
   height: 14px;
   display: block;
@@ -675,44 +691,44 @@
   transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.home-footer-top:hover .home-footer-top-mark,
-.home-footer-top:focus-visible .home-footer-top-mark {
+.site-footer-top:hover .site-footer-top-mark,
+.site-footer-top:focus-visible .site-footer-top-mark {
   transform: translate3d(0, -3px, 0);
 }
 
-.home-footer-top-mark span {
+.site-footer-top-mark span {
   width: 4px;
   height: 4px;
   position: absolute;
   background: currentColor;
 }
 
-.home-footer-top-mark span:nth-child(1) {
+.site-footer-top-mark span:nth-child(1) {
   left: 0;
   top: 10px;
 }
 
-.home-footer-top-mark span:nth-child(2) {
+.site-footer-top-mark span:nth-child(2) {
   left: 5px;
   top: 5px;
 }
 
-.home-footer-top-mark span:nth-child(3) {
+.site-footer-top-mark span:nth-child(3) {
   left: 10px;
   top: 0;
 }
 
-.home-footer-top-mark span:nth-child(4) {
+.site-footer-top-mark span:nth-child(4) {
   left: 15px;
   top: 5px;
 }
 
-.home-footer-top-mark span:nth-child(5) {
+.site-footer-top-mark span:nth-child(5) {
   left: 20px;
   top: 10px;
 }
 
-.home-footer-link {
+.site-footer-link {
   position: relative;
   color: rgba(255, 255, 255, 0.72);
   font-family: var(--font-mono);
@@ -722,7 +738,7 @@
   transition: color 200ms ease;
 }
 
-.home-footer-link::after {
+.site-footer-link::after {
   content: '';
   position: absolute;
   left: 0;
@@ -735,19 +751,33 @@
   transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.home-footer-link:hover,
-.home-footer-link:focus-visible {
+.site-footer-link:hover,
+.site-footer-link:focus-visible {
   color: #ffffff;
 }
 
-.home-footer-link:hover::after,
-.home-footer-link:focus-visible::after {
+.site-footer-link:hover::after,
+.site-footer-link:focus-visible::after {
   transform: scaleX(1);
 }
 
+/* These three are scroll containers and nothing else. Everything that laid
+   them out moved onto their own .page-skin, and it had to: the skin is the
+   single opaque layer that slides over the footer, and a grid with its
+   children placed by hand cannot have a wrapper dropped into the middle of
+   it. Each page's columns and rows are the same as they were -- they are
+   just declared one level in. */
 .about-view,
 .projects-view,
 .contact-view {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.about-view > .page-skin,
+.projects-view > .page-skin,
+.contact-view > .page-skin {
   padding: 72px 0 42px;
   display: grid;
   grid-template-rows: min-content 1fr;
@@ -757,13 +787,12 @@
 .about-view {
   --project-line: rgba(255, 255, 255, 0.13);
   --about-gutter: clamp(22px, 3.4vw, 56px);
+}
+
+.about-view > .page-skin {
   padding-bottom: 0;
+  grid-template-rows: min-content auto;
   gap: 0;
-  overflow-x: hidden;
-  /* Scrolls rather than clips when the spread outgrows a short viewport, and
-     keeps a visible scrollbar so there is some sign that it does. */
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .projects-view {
@@ -771,9 +800,24 @@
   --project-gutter: clamp(30px, 5.6vw, 96px);
   --project-title-space: clamp(210px, 23vw, 330px);
   --project-summary-space: clamp(280px, 35vw, 520px);
+}
+
+/* The list used to be the scroller on this page and the frame around it was
+   fixed at one viewport. It cannot be either now: the page itself scrolls to
+   uncover the footer, and a scroller inside a scroller with
+   overscroll-behavior: contain would have swallowed every wheel event over
+   the list and never let anyone reach it. So the frame grows to its content
+   and the page scrolls both.
+
+   It retires a bug rather than inheriting one, too. project-row-in arrives
+   from 12px below, and an element entering upward inside a scroll container
+   is what made the scrollbar flash on about before 2026-11-16. It cannot
+   here: the footer puts the page permanently over one viewport, so the
+   scrollbar is always already there and has nothing to flash about. */
+.projects-view > .page-skin {
   padding-top: 68px;
+  grid-template-rows: min-content auto;
   gap: 0;
-  overflow: hidden;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1342,11 +1386,6 @@
   }
 }
 
-.projects-list-view:has(.project-detail) {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
 /* Type hard left, photo hard right, and the slack pools between them, so the
    two things on the page are at opposite ends instead of sitting as a pair.
    --contact-band is the height of the middle row and never changes, so
@@ -1364,7 +1403,7 @@
      was a flat 338px and was wrong by 33-73px depending on the viewport: the
      rows are vh clamps, so a constant over-reserves most on short screens,
      which is exactly where the photo is smallest. The band is the only thing
-     between those rows, .contact-view is overflow: hidden, and the figure is
+     between those rows, the figure is
      height-bound on most laptops, so every pixel over-reserved here came
      straight off the photo. Keep this in step with .contact-channels. */
   --contact-rows: calc(
@@ -1407,11 +1446,16 @@
      point of this block is that the photo gets bigger, never smaller. The
      trade is that the gap closes to ~25px just above the 900px breakpoint. */
   --contact-wide: min(58vw, 1180px, calc(100vw - 400px));
+}
+
+/* The footer is not a row of this grid -- it is underneath the whole of it,
+   and --contact-band is still 100vh minus the two other rows, so the photo is
+   exactly the size it always was and the footer costs it nothing. */
+.contact-view > .page-skin {
   padding: 0;
   gap: 0;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
   grid-template-rows: min-content var(--contact-band) min-content;
-  overflow: hidden;
 }
 
 /* Spans every column so the title is centred on the page and its hairline
@@ -1424,8 +1468,14 @@
   margin-top: 68px;
 }
 
-/* The only part that scrolls. Keeping it off the channels row means the
-   channels' entry animation can't push a scrollbar into view. */
+/* It scrolls only in the rare case of a statement too long for the band, and
+   that is all it does now -- it used to be the only part of this page that
+   scrolled at all. overscroll-behavior: contain came off with that: the page
+   itself scrolls to uncover the footer, and a contained scroller sitting over
+   the statement would have eaten every wheel event aimed at it, leaving the
+   footer unreachable from the left half of the page. Keeping overflow-y means
+   a long statement is still readable; letting the scroll chain means getting
+   past it is too. */
 .contact-body {
   grid-column: 1;
   grid-row: 2;
@@ -1439,7 +1489,6 @@
   align-content: safe end;
   overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
   animation: page-content-in 320ms 160ms ease both;
 }
 
@@ -1742,7 +1791,12 @@ button.contact-figure {
   min-height: 0;
   padding: 23px var(--project-gutter) 46px;
   display: grid;
-  grid-template-rows: min-content minmax(0, 1fr);
+  /* Both rows content-sized: the list grows to its own height and the page
+     above scrolls it. minmax(0, 1fr) here was what capped it to the frame.
+     overflow: hidden stays, and still earns its keep -- the box is now as
+     tall as its content, so it clips nothing vertically, but the +-22px the
+     swap animations travel would otherwise bleed over the footer hairline. */
+  grid-template-rows: min-content auto;
   align-content: start;
   overflow: hidden;
   animation: page-content-in 320ms 160ms ease both;
@@ -1839,10 +1893,11 @@ button.contact-figure {
 .project-list {
   min-height: 0;
   margin: 47px calc(var(--project-gutter) * -1) 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  /* Was the page's scroller. The negative margins pull the rows out to
+     .projects-list-view's border box exactly, which is why its overflow:
+     hidden does not cut them off. scrollbar-gutter went with the scrolling
+     and the rows are the 6px wider for it. */
+  overflow: visible;
 }
 
 .project-list.is-out .project-row {
@@ -2592,16 +2647,13 @@ button.contact-figure {
   .about-entry-label,
   .about-group-label,
   .about-list-item,
-  .about-lead {
+  .about-lead,
+  .site-footer-base {
     transition: none;
   }
 }
 
 @media (max-width: 900px) {
-  .about-view {
-    overflow-y: auto;
-  }
-
   .home-work {
     padding: clamp(70px, 12vh, 140px) var(--home-gutter) clamp(80px, 13vh, 150px);
   }
@@ -2694,30 +2746,30 @@ button.contact-figure {
     line-height: 1.72;
   }
 
-  .home-footer-base {
+  .site-footer-base {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: 14px;
   }
 
-  .home-footer-links {
+  .site-footer-links {
     grid-column: 1;
   }
 
-  .home-footer-top {
+  .site-footer-top {
     grid-column: 1;
     justify-self: center;
   }
 
   .contact-view {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(4, min-content);
     --contact-band: auto;
     --contact-cap: clamp(240px, 46vh, 420px);
     --contact-wide: calc(100vw - 2 * var(--about-gutter));
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+  }
+
+  .contact-view > .page-skin {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(4, min-content);
   }
 
   .contact-body {
@@ -2760,7 +2812,7 @@ button.contact-figure {
     font-size: clamp(38px, 12vw, 54px);
   }
 
-  .about-view {
+  .about-view > .page-skin {
     padding: 84px 0 0;
     gap: 0;
   }
@@ -2787,6 +2839,9 @@ button.contact-figure {
   .projects-view {
     --project-gutter: 18px;
     --project-summary-space: 100%;
+  }
+
+  .projects-view > .page-skin {
     padding: 68px 0 32px;
     gap: 0;
   }

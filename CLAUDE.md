@@ -375,8 +375,10 @@ is `FIELD`, `SKILL` (sub-grouped), `AWARDS`, `CONTACT`.
 - **The three-row spec sheet** (`STACK` / `LANGUAGES` / `BASED`) pushed down column 2, and the
   separate `Now` block. Both are in the dossier now.
 - **The GitHub / LinkedIn / CV icon row** (2026-11-16): third copy of the same links, a
-  generic brand icon set, and the source of the entry-animation scrollbar flash. **About has
-  no outbound links at all** — that is the trade, and CONTACT is in the nav.
+  generic brand icon set, and the source of the entry-animation scrollbar flash. The page
+  body still has no outbound links — but **the footer put them back below it on 2026-12-01**,
+  so "about has no outbound links at all" is no longer true of the page as a whole. If that
+  matters, it is the footer to argue with, not this section.
 - **The sector marks** (`sec-02` and friends, 2026-11-16). `SectionHeader` is `phase`,
   `title`, `extraClassName`.
 - **`extraClassName="about-list-header"`** (2026-12-01): it matched no rule and never had one,
@@ -659,70 +661,79 @@ that way, so none of it comes back:
   change anything is worse than nothing. With two it is a `button` again, automatically.
   `cursor: pointer` lives on `button.contact-figure`.
 
-## The about gallery
+## Lessons from the about gallery, which no longer exists
 
-Added 2026-11-30, when Yae asked for a major improvement and said to request whatever I
-needed. The honest diagnosis was that the page had no material, not that it had the wrong
-layout: three sentences, three spec rows and four Now items will not carry a page however
-it is arranged. **The material was already in the repo** and nothing imported it.
+Built 2026-11-30, rebuilt hours later, deleted 2026-12-01. The component and the long
+account of how it worked are gone; these four rules outlived it and apply to anything that
+replaces it.
 
-- **One row, one width, four photographs, below the text.** Rebuilt 2026-11-30, hours after
-  the first version, which Yae called "an absurd layout that looks horrendous". He was
-  right twice over. It ran five photographs down the right-hand column at five widths and
-  five horizontal offsets, which is **the exact device he rejected on the home screenshots
-  on 2026-11-16** ("much too messy", matched to the widest) and which this file already
-  says not to re-stagger. The rule is not about the home page, it is about him. And a
-  column of five portraits runs ~4000px against a text column of ~1100px, so most of the
-  page was an empty left half. Only `--drop` varies now, which is the home work section's
-  surviving rule. **The text went back to the two-column composition from `71bd90a`**, the
-  one he approved; do not squeeze it into a single spine to make room for images again.
-- **All four are 3:4 portrait, and that is deliberate.** One width then gives one height
-  and a straight row. The landscape `shore` shot was dropped for this: one odd ratio in a
-  row of equal widths leaves exactly the ragged edge the one-width rule exists to prevent.
-  Side by side the figures cannot collide, so these `--drift` values need none of the
-  neighbour arithmetic the column version did.
-- **Never put `will-change: transform` on the gallery.** It had one, and because the element
-  holds every full-size photograph it force-promoted a single permanent composited layer of
-  roughly **28MB of GPU texture, about 4000px tall**, which survived leaving the page. With
-  an unthrottled `pointermove` driving two gsap setters at the mouse's poll rate (up to
-  1000Hz) that is what made Yae report **the whole site feeling laggy** - and his read was
-  "missing animations", which sent me looking in the wrong place first. **Check the counts
-  before believing that**: all 18 keyframes were present and the animation declarations had
-  gone up, so it was jank, not absence. Scroll and pointer now share one rAF tick.
-- **Keep every photograph over Vite's 4096B inline limit.** `cloudmoon.avif` compressed to
-  3047B, so Vite base64'd it into the main bundle, where it was eager-loaded with the JS
-  instead of lazily fetched and the `loading="lazy"` on it meant nothing. Re-encoded higher.
-  Check the build output names a file per photograph; one going missing from that list is
-  the symptom.
-- **Five of Yae's own photographs carry the right-hand column.** They came from
-  `src/assets2`, ten phone shots that had been sitting unreferenced since October.
-  Converted to AVIF at **900px** with `-strip`: `bowl` 18KB, `tower` 36KB, `block` 21KB,
-  `cloudmoon` 6KB. **81KB for all four**, every one `loading="lazy"`. 1400px was the first
-  pass and was more than twice the memory for no visible gain at the size they render.
-  They are chosen as one body of work: all night, all structure and sky. **The other six
-  are still in `src/assets2` and tracked** (the mall interior and the daylight shots were
-  wrong for the set, not bad photographs) so a swap costs one `convert` and one import.
-  **Check `identify` for EXIF before publishing any new one.** These had none, so no
-  location data went out, but phone photographs usually carry GPS and the site is public.
-- **Parallax is driven by scroll *progress*, not `scrollTop` and not measured positions.**
-  Progress is 0..1 whatever the page height, so travel is bounded by `--drift` by
-  construction, nothing needs re-measuring on resize, and nothing is read back from an
-  element gsap is mid-transform on. Measuring would have meant `getBoundingClientRect` on
-  elements that already carry a gsap transform, which feeds back into itself.
-- **gsap core only. ScrollTrigger was considered and rejected**: it is installed and would
-  have done the scroll half, but it is a 113KB plugin for nine lines of arithmetic. The
-  whole component added **2.5KB**. CLAUDE.md's "prefer gsap for further sequenced
-  animation" is about timelines; a continuous scroll mapping is not a sequence.
-- **The pointer lean is gated on `(hover: hover) and (pointer: fine)`.** `pointermove`
-  fires for touch, and a gallery that jumps under a finger is worse than one that sits
-  still. Hovering one photograph dims the others, which is the home work rows' device.
-- **Reveal is opacity only**, because gsap owns these elements' transforms and a CSS entry
-  animation that also moved them would fight it every frame.
-- **The bio is my draft in his voice and needs his edit.** Asked whether he or I should
-  write it, he answered "find a balance between design and text", which answers length and
-  not authorship. It is now two blocks: the bio proper, and `.about-note`, which earns the
-  photographs being on the page. The old line pointing at the contact page went, because
-  that was true when contact was the only place they appeared.
+- **Never put `will-change: transform` on an element that holds full-size photographs.** The
+  gallery had one, and because it contained every shot it force-promoted a single permanent
+  composited layer of roughly **28MB of GPU texture, about 4000px tall**, which survived
+  leaving the page. With an unthrottled `pointermove` driving two gsap setters at the mouse's
+  poll rate (up to 1000Hz), that is what made Yae report **the whole site feeling laggy**.
+- **His read of a performance problem will often be "missing animations". Check the counts
+  before believing it.** All 18 keyframes were present and the animation declarations had
+  gone *up*. It was jank, not absence, and taking the report literally sent me looking in the
+  wrong place first.
+- **Per-image width variation reads as "much too messy".** Rejected on the home screenshots
+  2026-11-16, then rebuilt into the gallery anyway and rejected again. **The rule is about
+  him, not about the home page.** One width, one height, straight edges.
+- **Keep every photograph over Vite's 4096B inline limit**, or Vite base64s it into the main
+  bundle where `loading="lazy"` means nothing. `cloudmoon.avif` hit 3047B and did exactly
+  that. Check the build output names a file per photograph.
+- **Check `identify` for EXIF before publishing any new photograph.** The `src/assets2`
+  originals had none, but phone photographs usually carry GPS and the site is public.
+
+## The site footer
+
+On all four pages from 2026-12-01 — *"please add the footer to all pages"*, then *"bring the
+footer always off screen and then when user scrolls in order to see it then showcase it like
+so done in the home screen"*. It had been home's alone, which is why every class in it was
+named `home-*`; they are all `site-footer-*` now.
+
+- **It is uncovered, not scrolled to, and that is the whole point.** Every page is two
+  stacked layers: `.page-skin` (opaque, `z-index: 1`, `min-height: 100vh`) over
+  `.site-footer-layer` (`position: sticky; bottom: 0; z-index: 0; height: 50vh`). The footer
+  is pinned at the bottom of the scrollport from the first frame and the skin hides it; the
+  last half-viewport of scroll slides the skin off. **The first attempt made it an ordinary
+  last block on the three new pages** and Yae rejected that in one line: it broke about and
+  projects, and even where it happened to work it was a footer that *arrives*. Those are
+  different gestures and the site wants the one.
+- **`min-height: 100vh` on `.page-skin` is what makes it work on a short page.** Projects has
+  four rows. Without the floor the skin would be shorter than the viewport, the sticky footer
+  would never be covered, and it would simply be on screen.
+- **The reveal is scroll progress, not an IntersectionObserver.** `useFooterReveal` measures
+  how much scroll is left against the footer's own height. An observer was the first attempt
+  and is structurally wrong here: the footer is inside the viewport the entire time, just
+  behind something, so an observer fires immediately on every page.
+- **`revealed` gates a rAF loop, not just an entrance.** It is passed to `GardenName` as
+  `active`; the garden does not draw at all until the skin is off it and stops when covered
+  back up. Starting it on mount would leave a canvas animating for the whole visit on three
+  pages where it sits a screen below the fold.
+- **The views are scroll containers and nothing else now.** Everything that laid out
+  `.about-view`, `.projects-view` and `.contact-view` moved onto their `> .page-skin` — the
+  columns and rows are unchanged, just declared one level in. It had to move: the skin is the
+  single opaque layer, and a grid with its children placed by hand cannot have a wrapper
+  dropped into the middle of it. **If you add a child to one of those pages, it goes inside
+  the skin**, and on contact it needs a row declared for it by hand at both widths.
+- **Contact's photo did not shrink.** `--contact-band` is still `100vh` minus the two other
+  rows and the footer is underneath the whole grid, not a fourth row of it. Adding a fifth
+  term to `--contact-rows` would have cost the photo height for nothing.
+- **Two nested scrollers had to go, both for the same reason.** `.project-list` was the
+  projects page's scroller and `.contact-body` had `overscroll-behavior: contain`. A contained
+  scroller inside the page scroller eats every wheel event aimed at it, which would have left
+  the footer unreachable from over the project list and from over the contact statement.
+  `.contact-body` keeps `overflow-y` so a long statement is still readable; it just chains now.
+- **Projects scrolls as one page.** It was a fixed frame with the list scrolling inside it. A
+  band half the viewport tall cannot live in a frame that is exactly one viewport, and pinning
+  it as a third fixed row would have taken that half out of the list, which is the content.
+  This also retires the `project-row-in` scrollbar flash: the footer puts the page permanently
+  over one viewport, so the scrollbar is always already there.
+- **Projects and contact show a scrollbar now** where they used to clip. Home still hides its
+  own. Left visible deliberately — the footer needs some sign that there is more page.
+- **Every page downloads the `garden` chunk now** (5.5KB gzipped), not just home. The import
+  is still on mount rather than on `revealed`, so nobody arrives at an empty canvas.
 
 ## Performance and device tiers
 

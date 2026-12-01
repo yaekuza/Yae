@@ -86,6 +86,6 @@ export default function GardenName({ text, color, active }) {
   }, [active, ready])
 
   return (
-    <canvas className="home-footer-canvas" ref={canvasRef} role="img" aria-label={text} />
+    <canvas className="site-footer-canvas" ref={canvasRef} role="img" aria-label={text} />
   )
 }

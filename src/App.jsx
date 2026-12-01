@@ -26,7 +26,6 @@ const NAV_OUT_DURATION = 420
 const NAV_SETTLE_DURATION = 900
 const HOME_SCROLL_SPEED = 0.85
 const HOME_SCROLL_EASE = 0.085
-const HOME_FOOTER_BLOOM_AT = 0.3
 const homeStatement = ['INTERFACES', 'THAT MOVE', 'WITH INTENT']
 const homeEthos =
   'Mostly the unglamorous parts: how a layout holds at every width, what moves and what stays put, and why one page feels calculated while the next feels thrown together. Four projects above: one built on my own, three with a team.'
@@ -478,21 +477,109 @@ const HomeWorkIndex = memo(function HomeWorkIndex({ onNavigate }) {
   )
 })
 
-function HomeFooter({ activeTheme, layerRef, onBackToTop, revealed }) {
+/* How far the skin has to have lifted before the footer blooms. Not 0: the
+   first sliver of it showing is not the same as arriving at it, and starting
+   the garden there would have it most of the way through its entrance before
+   anyone could see what was entering. */
+const FOOTER_BLOOM_AT = 0.3
+
+/* The footer is not scrolled to -- it is uncovered. It sits sticky at the
+   bottom of the scrollport from the first frame with the page's opaque skin
+   over the top of it, and the last half-viewport of scroll slides that skin
+   off. So there is nothing for an IntersectionObserver to see: the footer is
+   inside the viewport the whole time, just hidden behind something. What has
+   to be measured instead is how much scroll is left.
+
+   `range` is the footer's own height, so the reveal is 0 while there is more
+   than a footer's worth of page left and 1 at the bottom. It falls back to
+   the scrollport height for the frame or two before the layer has been
+   measured. */
+function useFooterReveal(scrollerRef, layerRef) {
+  const [revealed, setRevealed] = useState(false)
+
+  useEffect(() => {
+    const scrollEl = scrollerRef.current
+
+    if (!scrollEl) {
+      return undefined
+    }
+
+    let frame
+
+    const measure = () => {
+      const range = layerRef.current?.offsetHeight || scrollEl.clientHeight
+      const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight
+      const reveal =
+        range > 0
+          ? Math.min(1, Math.max(0, (scrollEl.scrollTop - (maxScroll - range)) / range))
+          : 0
+
+      setRevealed(reveal > FOOTER_BLOOM_AT)
+    }
+
+    const handleScroll = () => {
+      window.cancelAnimationFrame(frame)
+      frame = window.requestAnimationFrame(measure)
+    }
+
+    measure()
+
+    scrollEl.addEventListener('scroll', handleScroll, { passive: true })
+    window.addEventListener('resize', measure)
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+      scrollEl.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('resize', measure)
+    }
+  }, [layerRef, scrollerRef])
+
+  return revealed
+}
+
+/* One footer, closing every page, from 2026-12-01 -- and one mechanism, which
+   is the part worth saying. It was home's alone before that, which is why
+   every class in it was named home-*, and the first attempt at putting it on
+   the other three made it an ordinary last block there. That was wrong twice
+   over: it broke about and projects, and on contact, where it happened to
+   work, it was still a footer that arrives rather than one that is uncovered.
+   Those are different gestures and the site only wants the one.
+
+   So all four pages are now the same two layers: .page-skin over
+   .site-footer-layer, and this component is the lower one wherever it is. The
+   only thing it needs from the page is which element does the scrolling. */
+function SiteFooter({ activeTheme, scrollerRef }) {
+  const layerRef = useRef(null)
+  const motion = useMotionTier()
+  const revealed = useFooterReveal(scrollerRef, layerRef)
+
+  const handleBackToTop = useCallback(() => {
+    scrollerRef.current?.scrollTo({
+      top: 0,
+      behavior: motion === 'still' ? 'auto' : 'smooth',
+    })
+  }, [motion, scrollerRef])
+
   return (
-    <div className={`home-underlayer ${revealed ? 'is-revealed' : ''}`} ref={layerRef}>
-      <footer className="home-footer">
-        <div className="home-footer-name">
+    <div
+      className={`site-footer-layer ${revealed ? 'is-revealed' : ''}`}
+      ref={layerRef}
+    >
+      <footer className="site-footer">
+        <div className="site-footer-name">
+          {/* `revealed` gates a requestAnimationFrame loop on a canvas, not
+              just an entrance: the garden does not draw at all until the
+              skin is off it, and stops again when it is covered back up. */}
           <GardenName text="JORGE SIMOES" color={activeTheme.color} active={revealed} />
         </div>
 
-        <div className="home-footer-base">
-          <div className="home-footer-links">
-            <a className="home-footer-link" href={`mailto:${links.email}`}>
+        <div className="site-footer-base">
+          <div className="site-footer-links">
+            <a className="site-footer-link" href={`mailto:${links.email}`}>
               {links.email}
             </a>
             <a
-              className="home-footer-link"
+              className="site-footer-link"
               href={links.linkedin}
               target="_blank"
               rel="noreferrer"
@@ -500,20 +587,20 @@ function HomeFooter({ activeTheme, layerRef, onBackToTop, revealed }) {
               LINKEDIN
             </a>
             <a
-              className="home-footer-link"
+              className="site-footer-link"
               href={links.github}
               target="_blank"
               rel="noreferrer"
             >
               GITHUB
             </a>
-            <a className="home-footer-link" href={cvHref} download="Jorge Simoes CV.pdf">
+            <a className="site-footer-link" href={cvHref} download="Jorge Simoes CV.pdf">
               CV
             </a>
           </div>
 
-          <button className="home-footer-top" onClick={onBackToTop} type="button">
-            <span className="home-footer-top-mark" aria-hidden="true">
+          <button className="site-footer-top" onClick={handleBackToTop} type="button">
+            <span className="site-footer-top-mark" aria-hidden="true">
               <span />
               <span />
               <span />
@@ -531,11 +618,13 @@ function HomeFooter({ activeTheme, layerRef, onBackToTop, revealed }) {
 function HomeView({ activeTheme, onNavigate, transitioning }) {
   const motion = useMotionTier()
   const scrollRef = useRef()
-  const underlayerRef = useRef()
   const [scrolled, setScrolled] = useState(false)
-  const [footerRevealed, setFooterRevealed] = useState(false)
 
-  // Tracks how far the scrolling skin has lifted off the footer underneath.
+  /* All this used to do the footer's measuring as well. That moved into
+     useFooterReveal when the other three pages got the same footer, and what
+     is left is the one thing that really is home's: dismissing the scroll
+     hint. It is a one-way flag, so the listener takes itself off the moment
+     it fires rather than running for the rest of the visit. */
   useEffect(() => {
     const scrollEl = scrollRef.current
 
@@ -543,38 +632,19 @@ function HomeView({ activeTheme, onNavigate, transitioning }) {
       return undefined
     }
 
-    let frame
-
-    const applyScrollProgress = () => {
-      const scrollTop = scrollEl.scrollTop
-      const revealRange = underlayerRef.current?.offsetHeight || scrollEl.clientHeight
-      const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight
-      const reveal =
-        revealRange > 0
-          ? Math.min(1, Math.max(0, (scrollTop - (maxScroll - revealRange)) / revealRange))
-          : 0
-
-      if (scrollTop > 24) {
-        setScrolled(true)
-      }
-
-      setFooterRevealed(reveal > HOME_FOOTER_BLOOM_AT)
-    }
-
     const handleScroll = () => {
-      window.cancelAnimationFrame(frame)
-      frame = window.requestAnimationFrame(applyScrollProgress)
+      if (scrollEl.scrollTop > 24) {
+        setScrolled(true)
+        scrollEl.removeEventListener('scroll', handleScroll)
+      }
     }
 
-    applyScrollProgress()
+    handleScroll()
 
     scrollEl.addEventListener('scroll', handleScroll, { passive: true })
-    window.addEventListener('resize', applyScrollProgress)
 
     return () => {
-      window.cancelAnimationFrame(frame)
       scrollEl.removeEventListener('scroll', handleScroll)
-      window.removeEventListener('resize', applyScrollProgress)
     }
   }, [])
 
@@ -751,27 +821,12 @@ function HomeView({ activeTheme, onNavigate, transitioning }) {
     return () => observer.disconnect()
   }, [])
 
-  const handleBackToTop = useCallback(() => {
-    const scrollEl = scrollRef.current
-
-    if (!scrollEl) {
-      return
-    }
-
-    scrollEl.scrollTo({
-      top: 0,
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'auto'
-        : 'smooth',
-    })
-  }, [])
-
   return (
     <section
       className={`view-layer home-view ${transitioning ? 'is-transitioning' : ''}`}
       ref={scrollRef}
     >
-      <div className="home-skin">
+      <div className="page-skin">
         <div className="home-hero">
           <HeroName logo={activeTheme.logo} />
 
@@ -800,12 +855,7 @@ function HomeView({ activeTheme, onNavigate, transitioning }) {
         </section>
       </div>
 
-      <HomeFooter
-        activeTheme={activeTheme}
-        layerRef={underlayerRef}
-        onBackToTop={handleBackToTop}
-        revealed={footerRevealed}
-      />
+      <SiteFooter activeTheme={activeTheme} scrollerRef={scrollRef} />
     </section>
   )
 }
@@ -823,10 +873,11 @@ function SectionHeader({ phase, title, extraClassName = '' }) {
   )
 }
 
-function ContactView({ phase }) {
+function ContactView({ activeTheme, phase }) {
   const [photoIndex, setPhotoIndex] = useState(pickContactPhotoIndex)
   const shutterRef = useRef(null)
   const timelineRef = useRef(null)
+  const viewRef = useRef(null)
 
   useEffect(() => {
     lastContactPhotoIndex = photoIndex
@@ -886,68 +937,76 @@ function ContactView({ phase }) {
   const Figure = canSwapPhotos ? 'button' : 'div'
 
   return (
-    <section className={`view-layer contact-view page-phase-${phase}`} id="contact">
-      <SectionHeader phase={phase} title="CONTACT" extraClassName="contact-list-header" />
+    <section
+      className={`view-layer contact-view page-phase-${phase}`}
+      id="contact"
+      ref={viewRef}
+    >
+      <div className="page-skin">
+        <SectionHeader phase={phase} title="CONTACT" extraClassName="contact-list-header" />
 
-      <div className="contact-body">
-        <h2 className="contact-statement">
-          Available from February for <span className="contact-keep">front-end</span> work.
-        </h2>
-      </div>
+        <div className="contact-body">
+          <h2 className="contact-statement">
+            Available from February for <span className="contact-keep">front-end</span> work.
+          </h2>
+        </div>
 
-      <Figure
-        className="contact-figure"
-        style={{ '--contact-shape': photo.ratio }}
-        {...(canSwapPhotos
-          ? {
-              type: 'button',
-              onClick: handleSwapPhoto,
-              'aria-label': 'Show a different photo',
-            }
-          : {})}
-      >
-        <img
-          className="contact-photo"
-          src={photo.src}
-          alt={photo.alt}
-          decoding="async"
-        />
-        <span className="contact-shutter" ref={shutterRef} aria-hidden="true">
-          {SHUTTER_BARS.map((bar) => (
-            <span key={bar} />
-          ))}
-        </span>
-
-        {/* Only while there is something to swap to: otherwise the photo is a
-            click target with no affordance, and the count reads 01 / 01. */}
-        {canSwapPhotos ? (
-          <span className="contact-figure-index" aria-hidden="true">
-            {String(photoIndex + 1).padStart(2, '0')} /{' '}
-            {String(contactPhotos.length).padStart(2, '0')}
+        <Figure
+          className="contact-figure"
+          style={{ '--contact-shape': photo.ratio }}
+          {...(canSwapPhotos
+            ? {
+                type: 'button',
+                onClick: handleSwapPhoto,
+                'aria-label': 'Show a different photo',
+              }
+            : {})}
+        >
+          <img
+            className="contact-photo"
+            src={photo.src}
+            alt={photo.alt}
+            decoding="async"
+          />
+          <span className="contact-shutter" ref={shutterRef} aria-hidden="true">
+            {SHUTTER_BARS.map((bar) => (
+              <span key={bar} />
+            ))}
           </span>
-        ) : null}
-      </Figure>
 
-      <div className="contact-channels">
-        <a className="contact-primary" href={contactPrimary.href}>
-          <span className="contact-primary-value">{contactPrimary.value}</span>
-        </a>
+          {/* Only while there is something to swap to: otherwise the photo is a
+              click target with no affordance, and the count reads 01 / 01. */}
+          {canSwapPhotos ? (
+            <span className="contact-figure-index" aria-hidden="true">
+              {String(photoIndex + 1).padStart(2, '0')} /{' '}
+              {String(contactPhotos.length).padStart(2, '0')}
+            </span>
+          ) : null}
+        </Figure>
 
-        <div className="contact-minor">
-          {contactChannels.map((channel) => (
-            <a
-              className="contact-minor-link"
-              href={channel.href}
-              key={channel.label}
-              {...(channel.external
-                ? { target: '_blank', rel: 'noreferrer' }
-                : { download: channel.filename })}
-            >
-              {channel.label}
-            </a>
-          ))}
+        <div className="contact-channels">
+          <a className="contact-primary" href={contactPrimary.href}>
+            <span className="contact-primary-value">{contactPrimary.value}</span>
+          </a>
+
+          <div className="contact-minor">
+            {contactChannels.map((channel) => (
+              <a
+                className="contact-minor-link"
+                href={channel.href}
+                key={channel.label}
+                {...(channel.external
+                  ? { target: '_blank', rel: 'noreferrer' }
+                  : { download: channel.filename })}
+              >
+                {channel.label}
+              </a>
+            ))}
+          </div>
         </div>
       </div>
+
+      <SiteFooter activeTheme={activeTheme} scrollerRef={viewRef} />
     </section>
   )
 }
@@ -1012,7 +1071,7 @@ function AboutDossier({ entries }) {
    caption lines centred, a long drop, the bio, another long drop, then the
    four categories. One label column down the left that the bio and every
    list share, and nothing else. No photographs. */
-function AboutView({ phase }) {
+function AboutView({ activeTheme, phase }) {
   const motion = useMotionTier()
   const viewRef = useRef(null)
 
@@ -1063,25 +1122,29 @@ function AboutView({ phase }) {
       {/* No extraClassName: .about-list-header matched no rule and never had
           one, the same dead attribute .hero-logo was. SectionHeader defaults
           it to '' and filters it out. */}
-      <SectionHeader phase={phase} title="ABOUT" />
+      <div className="page-skin">
+        <SectionHeader phase={phase} title="ABOUT" />
 
-      <div className="about-body">
-        <header className="about-head">
-          <h2 className="about-name">{aboutProfile.name}</h2>
-          <p className="about-role">{aboutProfile.role}</p>
-          <p className="about-place">{aboutProfile.place}</p>
-        </header>
+        <div className="about-body">
+          <header className="about-head">
+            <h2 className="about-name">{aboutProfile.name}</h2>
+            <p className="about-role">{aboutProfile.role}</p>
+            <p className="about-place">{aboutProfile.place}</p>
+          </header>
 
-        <div className="about-lead" data-reveal>
-          {aboutProfile.paragraphs.map((paragraph) => (
-            <p className="about-lead-para" key={paragraph}>
-              {paragraph}
-            </p>
-          ))}
+          <div className="about-lead" data-reveal>
+            {aboutProfile.paragraphs.map((paragraph) => (
+              <p className="about-lead-para" key={paragraph}>
+                {paragraph}
+              </p>
+            ))}
+          </div>
+
+          <AboutDossier entries={aboutDossier} />
         </div>
-
-        <AboutDossier entries={aboutDossier} />
       </div>
+
+      <SiteFooter activeTheme={activeTheme} scrollerRef={viewRef} />
     </section>
   )
 }
@@ -1146,7 +1209,7 @@ function ProjectDetail({ project, onBack }) {
   )
 }
 
-function ProjectsView({ phase }) {
+function ProjectsView({ activeTheme, phase }) {
   const [activeFilter, setActiveFilter] = useState('ALL')
   const [filterPhase, setFilterPhase] = useState('idle')
   const [activeProject, setActiveProject] = useState(null)
@@ -1155,6 +1218,7 @@ function ProjectsView({ phase }) {
   const filterResetTimeoutRef = useRef()
   const swapTimeoutRef = useRef()
   const swapResetTimeoutRef = useRef()
+  const viewRef = useRef(null)
   const filteredProjects =
     activeFilter === 'ALL'
       ? projects
@@ -1216,55 +1280,63 @@ function ProjectsView({ phase }) {
   )
 
   return (
-    <section className={`view-layer projects-view page-phase-${phase}`} id="projects">
-      <SectionHeader phase={phase} title="PROJECTS" />
+    <section
+      className={`view-layer projects-view page-phase-${phase}`}
+      id="projects"
+      ref={viewRef}
+    >
+      <div className="page-skin">
+        <SectionHeader phase={phase} title="PROJECTS" />
 
-      <div className={`projects-list-view is-${swapPhase}`}>
-        {activeProject ? (
-          <ProjectDetail project={activeProject} onBack={() => handleSwap(null)} />
-        ) : (
-          <>
-            <div className="project-filters" aria-label="Project language filters">
-              {projectFilters.map((filter) => (
-                <button
-                  type="button"
-                  className={activeFilter === filter ? 'is-active' : ''}
-                  onClick={() => handleFilterSelect(filter)}
-                  key={filter}
-                >
-                  {filter}
-                </button>
-              ))}
-            </div>
+        <div className={`projects-list-view is-${swapPhase}`}>
+          {activeProject ? (
+            <ProjectDetail project={activeProject} onBack={() => handleSwap(null)} />
+          ) : (
+            <>
+              <div className="project-filters" aria-label="Project language filters">
+                {projectFilters.map((filter) => (
+                  <button
+                    type="button"
+                    className={activeFilter === filter ? 'is-active' : ''}
+                    onClick={() => handleFilterSelect(filter)}
+                    key={filter}
+                  >
+                    {filter}
+                  </button>
+                ))}
+              </div>
 
-            <div className={`project-list is-${listPhase}`}>
-              {filteredProjects.map((project, index) => (
-                <button
-                  type="button"
-                  className="project-row"
-                  key={project.title}
-                  onClick={() => handleSwap(project)}
-                  style={{
-                    '--project-row-index': index,
-                    '--project-row-out-index': filteredProjects.length - index - 1,
-                  }}
-                >
-                  <span className="project-row-title">{project.title}</span>
-                  <span className="project-row-summary">{project.summary}</span>
-                  <span className="project-row-language">{project.language}</span>
-                  <span className="project-row-mark" aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                  </span>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+              <div className={`project-list is-${listPhase}`}>
+                {filteredProjects.map((project, index) => (
+                  <button
+                    type="button"
+                    className="project-row"
+                    key={project.title}
+                    onClick={() => handleSwap(project)}
+                    style={{
+                      '--project-row-index': index,
+                      '--project-row-out-index': filteredProjects.length - index - 1,
+                    }}
+                  >
+                    <span className="project-row-title">{project.title}</span>
+                    <span className="project-row-summary">{project.summary}</span>
+                    <span className="project-row-language">{project.language}</span>
+                    <span className="project-row-mark" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </div>
+
+      <SiteFooter activeTheme={activeTheme} scrollerRef={viewRef} />
     </section>
   )
 }
@@ -1369,11 +1441,11 @@ function App() {
         onThemeSelect={handleThemeSelect}
       />
       {view === 'about' ? (
-        <AboutView phase={transitionPhase} />
+        <AboutView activeTheme={activeTheme} phase={transitionPhase} />
       ) : view === 'contact' ? (
-        <ContactView phase={transitionPhase} />
+        <ContactView activeTheme={activeTheme} phase={transitionPhase} />
       ) : view === 'projects' ? (
-        <ProjectsView phase={transitionPhase} />
+        <ProjectsView activeTheme={activeTheme} phase={transitionPhase} />
       ) : (
         <HomeView
           activeTheme={activeTheme}
