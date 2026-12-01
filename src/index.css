@@ -8,11 +8,18 @@
      an italic of one of these, never a fifth family -- and any weight or
      style used has to be added to the link in index.html first, because
      font-synthesis is off and an unloaded one snaps silently.
-     sans   body text everywhere, the about name at 700, the contact statement
+     sans   body text everywhere, the about name at 700, and the whole of the
+            contact page below its title -- statement, address and links
      mono   micro-labels, and the home hero name at 700
      roman  sharp display serif: the home statement and the footer canvas
-     serif  soft display serif: the ABOUT/PROJECTS/CONTACT titles, and the
-            contact email address in the italic cut */
+     serif  soft display serif: the ABOUT/PROJECTS/CONTACT titles, and
+            nothing else
+
+     There is no italic anywhere on the site as of 2026-12-01. The contact
+     address was the only one, and when it went to the sans the italic cut
+     came out of the index.html link with it -- a whole font file that every
+     visitor was downloading before first paint for one line of text. If an
+     italic is ever wanted again it has to go back in that link first. */
   --font-sans: "Space Grotesk", Arial, Helvetica, sans-serif;
   --font-mono: "Space Mono", "Courier New", Courier, monospace;
   --font-roman: "Instrument Serif", Georgia, "Times New Roman", serif;

@@ -335,6 +335,49 @@ formats**, because the right column looks empty otherwise. Watch for that specif
 Reworked 2026-11-16 after Yae said it "looks too ai ish". He was right. What made it read
 that way, so none of it comes back:
 
+- **Everything below the CONTACT title is one typeface** (2026-12-01, his instruction). He
+  asked for "only 1 font for the availability text". The statement already was one font, so
+  I asked what he was seeing and offered the four options; he picked all of it in Space
+  Grotesk. The title stays Newsreader, same as ABOUT and PROJECTS.
+  - **The address is Space Grotesk 400** at `clamp(20px, 2.6vw, 40px)` / `-0.025em`, which
+    is roughly where the sans was before Newsreader italic took it on 2026-11-17 — a serif
+    italic needs the extra size and the looser tracking to stay legible and a sans at those
+    same numbers reads a size too big. `-0.025em` is the statement's own tracking on
+    purpose: same face, same tracking, different size is one voice at two volumes. Weight
+    400 and not 500 because it is now in direct comparison with the statement, and matching
+    the weight leaves size alone to do the hierarchy.
+  - **The channel links are Space Grotesk 500**, not the 700 the mono had. A monospace's
+    stems are thin for their weight, so 700 here would land visibly heavier than what it
+    replaced. Tracking went `0.16em → 0.18em` because a proportional face loses some of the
+    tracked-label quality a monospace has for free. **Unverified** — there is no browser
+    here to compare them in, so if it reads wrong it is the weight first.
+  - **The photo counter is the sans with `font-variant-numeric: tabular-nums`.** The mono
+    was doing one real job there — equal digit widths, so `01 / 02` does not jump — and
+    tabular figures ask the sans for the same thing by name. It stays at 700 because it sits
+    on an arbitrary photograph.
+  - **There is no italic anywhere on the site now.** The address was the only one, so
+    `ital` came out of the Newsreader request in `index.html` with it — a whole font file
+    every visitor was fetching before first paint for one line of text. **Any italic has to
+    go back in that link first**; `font-synthesis: none` means it would silently render
+    upright otherwise.
+  - **`--contact-rows` was recomputed** and no longer depends on font metrics at all. The
+    address term follows its font-size (`1.08 * clamp(20px, 2.6vw, 40px)`), and the link
+    term is now `1.2 *` because `.contact-minor-link` declares `line-height: 1.2`. It used
+    to read `1.481`, which was Space Mono's own hhea line box — a number that was silently
+    wrong the moment the typeface changed. Both factors are declared line-heights now.
+    Checked at 901-1920px: the four links come to about 285-380px against 840-1808px of
+    available width, so they cannot wrap and the row cannot grow past what is reserved.
+- **The intro shutter is a CSS animation, not a gsap timeline** (2026-12-01). The bars cover
+  the photo from CSS so nothing flashes before the clear, which meant gsap had to be in the
+  entry chunk or the photo would sit covered waiting for it — and that was the only thing on
+  the whole site forcing gsap in front of the first paint. `cubic-bezier(0.65, 0, 0.35, 1)`
+  is easeInOutCubic, which is exactly what `power3.inOut` is, so the curve is the same one
+  and not an approximation. The per-bar delays are `140ms + 55n`. gsap is now needed only
+  when someone clicks to swap, and `handleSwapPhoto` awaits it and re-checks
+  `timelineRef.current?.isActive()` on the far side of the await.
+  `will-change: transform` came off `.contact-shutter span` with it: seven bars held a
+  composited layer each for the life of the page to pay for an animation that runs once.
+
 - **No accent word in the headline.** It was `Available from <span class="contact-highlight">
   February</span> for front-end work.` — colouring the one "important" word in the hero line
   is the single most recognisable template move there is, and at 54px it isn't the "small

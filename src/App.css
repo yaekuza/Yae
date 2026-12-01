@@ -1365,10 +1365,14 @@
     138px
     /* row 3: the channels, top to bottom */
     + clamp(24px, 3.4vh, 42px)
-    + 1.08 * clamp(22px, 2.9vw, 46px)
+    + 1.08 * clamp(20px, 2.6vw, 40px)
     + clamp(16px, 2.6vh, 30px)
-    /* the mono link line: 1.481em is Space Mono's own hhea line box */
-    + 1.481 * clamp(9px, 0.74vw, 11px)
+    /* the link line. Both factors here are the line-height those two rules
+       declare, not a font metric -- the address and the links each set one,
+       so this arithmetic no longer moves when the typeface does. It used to
+       read 1.481, Space Mono's hhea box, and changing the face would have
+       quietly made it wrong. */
+    + 1.2 * clamp(9px, 0.74vw, 11px)
     + clamp(20px, 3vh, 34px)
     /* so sub-pixel rounding can never clip the links */
     + 8px
@@ -1642,22 +1646,24 @@ button.contact-figure {
   color: #f2f2f2;
 }
 
-/* Newsreader italic, the only italic on the site. It picks the serif back up
-   from the statement at the top of the page, so the two things that matter
-   here bracket the sans lead instead of the address being a third voice.
-   The italic is a real cut loaded in index.html -- font-synthesis is off, so
-   font-style: italic against a roman-only load would silently stay upright.
-   Larger and looser than the sans it replaced: a serif italic at the same
-   size and -0.025em reads smaller and runs its letters together. */
+/* Space Grotesk 400 (2026-12-01), on Yae's instruction that everything below
+   the CONTACT title be one typeface. It was Newsreader italic, which read as
+   a second display voice answering the statement -- deliberately, but four
+   faces in one screen is four faces.
+   The numbers go back to roughly what the sans carried before the serif: a
+   serif italic needs the extra size and the looser tracking to stay legible,
+   and a sans at those same numbers reads a size too big and too loose. -0.025em
+   is the statement's own tracking, which is the point -- same face, same
+   tracking, different size is one voice at two volumes.
+   Weight 400, not 500: it is now in direct comparison with the statement
+   above it, and matching the weight leaves size alone to do the hierarchy. */
 .contact-primary-value {
   min-width: 0;
-  font-family: var(--font-serif);
-  font-size: clamp(22px, 2.9vw, 46px);
+  font-family: var(--font-sans);
+  font-size: clamp(20px, 2.6vw, 40px);
   font-weight: 400;
-  font-style: italic;
-  font-optical-sizing: none;
   line-height: 1.08;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.025em;
   text-rendering: geometricPrecision;
   overflow-wrap: anywhere;
 }
@@ -1691,14 +1697,26 @@ button.contact-figure {
   gap: clamp(16px, 3vw, 44px);
 }
 
+/* Space Grotesk 500 (2026-12-01), same instruction as the address above.
+   500 and not the 700 the mono had: a monospace's stems are thin for their
+   weight, so Space Grotesk 700 at 11px would land visibly heavier than what
+   it replaces, and 500 is the closest match to the weight that was actually
+   on the screen. Unverified -- there is no browser here to compare them in.
+   The tracking goes up a notch because a proportional face loses some of the
+   let-out-label quality a monospace has for free.
+   line-height is now explicit, and that is load bearing: --contact-rows has
+   to reserve this row's height, and with no line-height the row was the
+   font's own hhea box -- a number that silently changes with the typeface.
+   1.2 is self-consistent with the calc instead. */
 .contact-minor-link {
   display: inline-flex;
   align-items: center;
   color: rgba(255, 255, 255, 0.5);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: clamp(9px, 0.74vw, 11px);
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
   white-space: nowrap;
   transition: color 220ms ease;
 }
