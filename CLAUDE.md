@@ -740,8 +740,29 @@ named `home-*`; they are all `site-footer-*` now.
   hides nothing. The trade is that nothing visually signals a page scrolls, which is the only
   reason about had one to begin with: the footer is now the thing people have to find without
   a cue.
-- **Every page downloads the `garden` chunk now** (5.5KB gzipped), not just home. The import
-  is still on mount rather than on `revealed`, so nobody arrives at an empty canvas.
+- **The garden is built on `armed`, not on mount, and this is the one to not undo.** Yae
+  reported the about page as laggy on 2026-12-01, hours after the footer landed. `createGarden`
+  sizes the canvas to its element, so a full-width by half-height footer on a 1080p screen
+  allocates a backing store of roughly **16MB** and draws several hundred bezier segments
+  immediately. On home alone that was waste; on four pages it was a 16MB texture sitting under
+  the whole length of every visitor's scroll, and about is the longest page, so about is where
+  it showed. **This is the gallery's 28MB bug a second time** — see "Lessons from the about
+  gallery", which says in as many words not to hold a large texture for something nobody has
+  scrolled to. `useFooterReveal` raises `armed` a viewport and a half before the bloom, which
+  is enough warning for 5.5KB and a layout pass, and `GardenName` waits for it.
+- **Both thresholds are cached and recomputed only on resize and from a `ResizeObserver` on the
+  skin.** The scroll path reads `scrollTop` and compares two numbers, and a mirror ref means an
+  ordinary scroll frame does no React work at all. It used to read `offsetHeight`,
+  `scrollHeight` and `clientHeight` inside a rAF every frame — three forced layout reads on the
+  most deeply nested grid on the site, for a pair of booleans that change twice a page.
+- **Still unexplored if the lag comes back: `text-rendering: geometricPrecision`.** It is on 13
+  rules, including about's three most numerous text classes (`.about-lead`, `.about-list-item`,
+  `.about-entry-label`), on top of a global `optimizeLegibility`. It disables hinting and
+  rounds nothing, so glyphs rasterize at fractional offsets and miss the glyph cache — a real
+  per-repaint cost on the most text-heavy page on the site. **Left alone deliberately**: it was
+  never measured, it is undocumented, and it changes how every page's type sets, which is a
+  design decision and not a performance one. Try it before anything more invasive, and tell Yae
+  what it will look like first.
 
 ## The nav menu
 

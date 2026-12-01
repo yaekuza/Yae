@@ -8,11 +8,18 @@ import { useEffect, useRef, useState } from 'react'
    before the first paint of a hero they had not scrolled past yet. As a dynamic
    import it becomes its own chunk, fetched after the page is already up.
 
-   The import is still started on mount, not on `active`. Waiting for the
-   footer to be revealed would save the download for people who never scroll
-   that far, but it would also mean arriving at an empty canvas on a slow
-   connection -- and the name is the content there, not decoration. */
-export default function GardenName({ text, color, active }) {
+   Both the import and the build wait for `armed`, which SiteFooter raises a
+   viewport and a half before the footer is uncovered. The import used to
+   start on mount instead, reasoning that waiting would risk arriving at an
+   empty canvas on a slow connection. That reasoning was fine for the import
+   -- it is 5.5KB -- and wrong for what came with it: createGarden sizes the
+   canvas to the element, so on a 1080p screen it allocated a backing store
+   of about 16MB and drew several hundred bezier segments immediately. On one
+   page that was waste. From 2026-12-01 the footer is on all four, so it was
+   waste on every page a visitor opened, under the whole length of their
+   scroll, which is what made the about page feel laggy. A viewport and a
+   half is plenty of warning for 5.5KB and a layout pass. */
+export default function GardenName({ text, color, active, armed }) {
   const canvasRef = useRef()
   const gardenRef = useRef(null)
 
@@ -26,7 +33,7 @@ export default function GardenName({ text, color, active }) {
   useEffect(() => {
     const canvas = canvasRef.current
 
-    if (!canvas) {
+    if (!canvas || !armed) {
       return undefined
     }
 
@@ -59,7 +66,7 @@ export default function GardenName({ text, color, active }) {
       gardenRef.current = null
       setReady(false)
     }
-  }, [text])
+  }, [armed, text])
 
   useEffect(() => {
     if (!ready) {

@@ -681,12 +681,30 @@ const FOOTER_BLOOM_AT = 0.3
    inside the viewport the whole time, just hidden behind something. What has
    to be measured instead is how much scroll is left.
 
-   `range` is the footer's own height, so the reveal is 0 while there is more
-   than a footer's worth of page left and 1 at the bottom. It falls back to
-   the scrollport height for the frame or two before the layer has been
-   measured. */
+   Two thresholds come out of it, and the earlier one is the one that matters
+   for performance:
+
+   `armed` is a viewport and a half before the bloom, and it is what builds
+   the garden. The canvas is the full width of the page by half its height,
+   and at DPR 2 that is a backing store of roughly 16MB -- so building it on
+   mount, as this did until 2026-12-01, meant every page carried a 16MB
+   texture under its scroller for the whole visit, to draw something nobody
+   had scrolled to. **That is the gallery's 28MB bug again** (see "Lessons
+   from the about gallery"), and it showed up in the same way: Yae reported
+   the about page as laggy, which is the longest page and therefore the one
+   where a texture under a long scroller costs most. A viewport and a half is
+   enough warning to build and fetch the chunk before any of it is visible.
+
+   `revealed` is the bloom itself, and gates the draw loop.
+
+   Both thresholds are cached and recomputed only on resize, so the scroll
+   path reads scrollTop and compares two numbers. It used to read offsetHeight,
+   scrollHeight and clientHeight inside a rAF on every frame, which is three
+   forced layout reads a frame on the most deeply nested grid on the site for
+   a pair of booleans that change twice a page. */
 function useFooterReveal(scrollerRef, layerRef) {
-  const [revealed, setRevealed] = useState(false)
+  const [state, setState] = useState({ armed: false, revealed: false })
+  const stateRef = useRef(state)
 
   useEffect(() => {
     const scrollEl = scrollerRef.current
@@ -695,37 +713,63 @@ function useFooterReveal(scrollerRef, layerRef) {
       return undefined
     }
 
-    let frame
+    let bloomAt = Infinity
+    let armAt = Infinity
 
-    const measure = () => {
+    /* Mirrored in a ref and compared before setState, so an ordinary scroll
+       frame does no React work at all. Passing the same value to setState
+       would be nearly free, but "nearly" is per frame. */
+    const check = () => {
+      const top = scrollEl.scrollTop
+      const armed = stateRef.current.armed || top >= armAt
+      const revealed = top > bloomAt
+
+      if (armed === stateRef.current.armed && revealed === stateRef.current.revealed) {
+        return
+      }
+
+      stateRef.current = { armed, revealed }
+      setState(stateRef.current)
+    }
+
+    const remeasure = () => {
       const range = layerRef.current?.offsetHeight || scrollEl.clientHeight
       const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight
-      const reveal =
-        range > 0
-          ? Math.min(1, Math.max(0, (scrollEl.scrollTop - (maxScroll - range)) / range))
-          : 0
 
-      setRevealed(reveal > FOOTER_BLOOM_AT)
+      if (range > 0) {
+        bloomAt = maxScroll - range + range * FOOTER_BLOOM_AT
+        armAt = bloomAt - scrollEl.clientHeight * 1.5
+      } else {
+        bloomAt = Infinity
+        armAt = Infinity
+      }
+
+      check()
     }
 
-    const handleScroll = () => {
-      window.cancelAnimationFrame(frame)
-      frame = window.requestAnimationFrame(measure)
-    }
+    remeasure()
 
-    measure()
+    scrollEl.addEventListener('scroll', check, { passive: true })
+    window.addEventListener('resize', remeasure)
 
-    scrollEl.addEventListener('scroll', handleScroll, { passive: true })
-    window.addEventListener('resize', measure)
+    /* The page's own height is what these thresholds are made of, and it
+       moves without a resize event: a webfont swapping in reflows every page
+       here. Watching the skin catches that, and anything else that changes
+       the page's length, without the scroll path having to re-measure. */
+    const skin = scrollEl.firstElementChild
+    const observer =
+      typeof ResizeObserver === 'undefined' || !skin ? null : new ResizeObserver(remeasure)
+
+    observer?.observe(skin)
 
     return () => {
-      window.cancelAnimationFrame(frame)
-      scrollEl.removeEventListener('scroll', handleScroll)
-      window.removeEventListener('resize', measure)
+      scrollEl.removeEventListener('scroll', check)
+      window.removeEventListener('resize', remeasure)
+      observer?.disconnect()
     }
   }, [layerRef, scrollerRef])
 
-  return revealed
+  return state
 }
 
 /* One footer, closing every page, from 2026-12-01 -- and one mechanism, which
@@ -742,7 +786,7 @@ function useFooterReveal(scrollerRef, layerRef) {
 function SiteFooter({ activeTheme, scrollerRef }) {
   const layerRef = useRef(null)
   const motion = useMotionTier()
-  const revealed = useFooterReveal(scrollerRef, layerRef)
+  const { armed, revealed } = useFooterReveal(scrollerRef, layerRef)
 
   const handleBackToTop = useCallback(() => {
     scrollerRef.current?.scrollTo({
@@ -758,10 +802,16 @@ function SiteFooter({ activeTheme, scrollerRef }) {
     >
       <footer className="site-footer">
         <div className="site-footer-name">
-          {/* `revealed` gates a requestAnimationFrame loop on a canvas, not
-              just an entrance: the garden does not draw at all until the
-              skin is off it, and stops again when it is covered back up. */}
-          <GardenName text="JORGE SIMOES" color={activeTheme.color} active={revealed} />
+          {/* Two separate gates, and neither is decoration. `armed` builds
+              the canvas, so until the footer is a viewport and a half away
+              there is no backing store to carry; `active` runs the draw
+              loop, so it only animates while it is actually uncovered. */}
+          <GardenName
+            active={revealed}
+            armed={armed}
+            color={activeTheme.color}
+            text="JORGE SIMOES"
+          />
         </div>
 
         <div className="site-footer-base">
