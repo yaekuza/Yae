@@ -688,6 +688,76 @@ that way, so none of it comes back:
   change anything is worse than nothing. With two it is a `button` again, automatically.
   `cursor: pointer` lives on `button.contact-figure`.
 
+## The projects page: the screen
+
+Built 2026-12-02 from a reference Yae sent — the showreel panel on
+[propagande.studio](https://propagande.studio/): a monitor standing in the dark, scanlined
+and grainy, with player chrome printed on the glass. `ProjectScreen` in `src/App.jsx`, `.crt-*`
+in `src/App.css`.
+
+**Their version is a shader, and that route was refused.** Their stylesheet list contains
+`ThreeScene.<hash>.css`, and the whole of it is one rule: `canvas { width: 100vw; height: 100svh;
+position: fixed }`. The entire page is a three.js surface, so the curvature, the bloom and the
+chromatic aberration are fragment-shader maths. three is around 150kB gzipped against a bundle
+that is 81kB in total. Nobody should propose adding it for this.
+
+**What CSS gets, and the one thing it does not.** Everything except bending the bitmap. There
+is no barrel distortion without an SVG displacement filter, and that filter would re-run on
+every frame of the video this box exists for — the most expensive thing on the site, to round
+off four corners. Standing in for the bulge: an elliptical `border-radius`
+(`15px / calc(15px * 1.75)`, so the corner is the shape a tube makes rather than the shape a
+card makes) and a vignette that is heaviest in the corners, where curved glass would be turning
+away from you.
+
+**Four layers over the picture, in paint order, each belonging to a different physical thing.**
+Get this order wrong and it stops reading as a screen:
+
+| layer | what it is | where |
+| --- | --- | --- |
+| phosphor | 1px/3px scanlines, plus an RGB grille at 5% | `.crt-media::after` |
+| roll | the slow band a camera picks up off an unsynced tube | `.crt-roll`, `z-index: 0` |
+| glass | two chrome scrims, the theme bloom, an off-axis glare, the vignette | `.crt-screen::before`, `z-index: 1` |
+| chrome | `STILL` / title / stack / `--:--`, mono 10px | `.crt-chrome`, `z-index: 2` |
+| grain | over everything, **including the chrome** | `.crt-screen::after`, `z-index: 3` |
+
+The grain is last because grain belongs to the camera, not to the screen. The roll is first
+because it is light coming off the phosphor, so the vignette and glare are in front of it —
+which also stops it brightening the corners, where it reads as a bug rather than as a tube.
+
+**The grain is a 160px `feTurbulence` data URI, not a canvas.** The browser rasterizes the tile
+once and tiles it; a canvas would be a surface to allocate and repaint per page, which is
+exactly [what made the about page lag](#the-bugs-that-were-actually-causing-the-lag). It moves
+on `steps(1, end)` — six jumps a second, not sixty — because film grain is discontinuous and
+grain that slides reads as a texture sliding. The layer is 172% of the box (`inset: -36%`) so
+the largest jump cannot expose an edge, and it moves by `transform`, so the jumps are composites
+and not repaints.
+
+**`--theme-color` drives the bloom, the status dot and the outer glow.** That is the part that
+makes this ours rather than a copy of a studio's homepage: the screen answers to the same swatch
+the rest of the site does.
+
+**It is built for a video it does not have.** Yae is providing a screen recording of each project
+being used. The swap is inside `ProjectScreen` and nowhere else: `<img>` becomes
+`<video muted loop playsInline>`, `STILL` becomes `REEL`, and the `--:--` starts telling the
+truth. `.crt-media video` is already in the stylesheet beside `.crt-media img` so that swap does
+not need a trip back to the CSS.
+
+**Why it moved out of the right column.** It was `.project-detail-shot`: a bordered `img` at
+1919/949 sitting above the spec grid, about 660px wide on a laptop. Right for a still of a
+landing page, wrong for a recording of someone clicking through an app, which at 660px is a
+video of text nobody can read. It now spans the body — roughly twice the width — which is also
+the reference's composition: the screen is the page and the writing surrounds it. The prose
+column took the slack (`1fr/1.15fr` → `1.3fr/1fr`) and the spec grid has the right column to
+itself. `16/9`, not the 2.01 the four screenshots actually are; they lose about 6% a side to
+`object-fit`, which on a browser screenshot is window chrome.
+
+**Two things in here repeat something already on the page**, and both were kept deliberately —
+raise them before changing them. The centred title is the second copy of the `<h2>` 40px above
+it; it is there as a device ident, the way a broadcast burns a channel name into the corner, and
+it is hidden below 420px where crowding would actually cost something. `--:--` is not a
+placeholder for a real timecode — it is what a player shows with nothing loaded, which is true
+right now and stops being true when the video lands.
+
 ## Lessons from the about gallery, which no longer exists
 
 Built 2026-11-30, rebuilt hours later, deleted 2026-12-01. The component and the long
@@ -1022,6 +1092,10 @@ that arrives after the first frame shows up as the page changing its mind.
 - **`calm` clears the permanent `will-change` promotions** on the four menu icon dots, the
   four link rows, the LED bar and the hero mark. A running animation promotes itself and lets
   go afterwards.
+- **`calm` freezes the project screen but keeps its texture.** The grain layer stays exactly
+  where it is — a still frame of noise is still grain, and the picture under it looks washed
+  without it — it just stops stepping. The roll leaves the DOM and the tube does not warm up
+  (no `crt-power`). `still` does the same through the `prefers-reduced-motion` block.
 - **`calm` stops the about gallery drifting and leaning.** The photographs still reveal — the
   observer does not need gsap — they just do not move. The garden drops to `dpr: 1` and stops
   tracking the cursor.

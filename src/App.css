@@ -1436,25 +1436,341 @@
   border-bottom-color: var(--theme-color);
 }
 
-.project-detail-shot {
-  width: 100%;
-  aspect-ratio: 1919 / 949;
-  margin: 0;
-  overflow: hidden;
-  border: 1px solid var(--project-line);
+/* ---------------------------------------------------------------------------
+   The screen (2026-12-02). See ProjectScreen in App.jsx for what this is a
+   copy of and why none of it is WebGL.
+
+   It used to be .project-detail-shot: a bordered img, 1919/949, sitting in the
+   right column above the spec grid, about 660px wide on a laptop. That was the
+   right size for a still of a landing page and the wrong size for what is
+   coming -- a screen recording of someone using the thing -- which at 660px
+   would be a video of text nobody can read. So it came out of the column and
+   spans the body, roughly twice the width, which is also the reference's
+   composition: the screen is the page and the writing is what surrounds it.
+   The spec grid keeps the right column on its own and the prose column grew
+   into the space (1fr/1.15fr -> 1.3fr/1fr).
+
+   16/9 rather than the 2.01 the four screenshots actually are. They lose
+   about 6% off each side to object-fit, which on a browser screenshot is
+   window chrome, and 16:9 is what the recording will be.
+   --------------------------------------------------------------------------- */
+
+.crt {
+  /* Both radii hang off this. */
+  --crt-radius: 15px;
+  margin: 0 0 clamp(26px, 3.6vh, 48px);
+  position: relative;
 }
 
-.project-detail-shot img {
+.crt-screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  /* So the grain's blend mode reaches the picture and stops there, rather
+     than reaching through to the page behind it. */
+  isolation: isolate;
+  background: #040404;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  /* Two radii, and the vertical one is nearly double the horizontal. A
+     single radius reads as a rounded rectangle -- a phone, a card. An
+     ellipse whose long axis runs down the short edge is the corner a tube
+     makes, and it is as close to curvature as this gets. */
+  border-radius: var(--crt-radius) / calc(var(--crt-radius) * 1.75);
+  box-shadow:
+    0 24px 60px -34px rgba(0, 0, 0, 0.95),
+    0 0 90px -38px color-mix(in srgb, var(--theme-color) 60%, transparent);
+}
+
+.crt-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* The video selector is here before there is a video, because the swap in
+   ProjectScreen should be one tag and not a trip back to this file. */
+.crt-media img,
+.crt-media video {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
   object-position: center;
+  /* The grade, and it is mostly subtraction. Saturation comes off because a
+     screenshot of a web app is full of brand colour and the only colour that
+     should be loud inside this box is the theme's; brightness comes off
+     because the chrome is white text with nothing but a scrim behind it. */
+  filter: saturate(0.76) contrast(1.08) brightness(0.9);
+}
+
+/* The phosphor: scanlines across, grille down. The grille is three 1px
+   columns of red, green and blue at 5% -- far too faint to read as colour,
+   which is the point. It breaks the picture into something that was emitted
+   rather than printed, and it is the difference between a dark photo and a
+   screen. */
+.crt-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.42) 0 1px,
+      rgba(0, 0, 0, 0) 1px 3px
+    ),
+    repeating-linear-gradient(
+      to right,
+      rgba(255, 0, 0, 0.05) 0 1px,
+      rgba(0, 255, 0, 0.05) 1px 2px,
+      rgba(0, 90, 255, 0.05) 2px 3px
+    );
+}
+
+/* The glass. Five gradients on one layer rather than five layers, because
+   none of them move and a browser composites the stack once. */
+.crt-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    /* The two scrims the chrome sits on. Without them the corner labels are
+       legible on a dark screenshot and gone on a light one. */
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.66) 0, rgba(0, 0, 0, 0) 20%),
+    linear-gradient(to top, rgba(0, 0, 0, 0.58) 0, rgba(0, 0, 0, 0) 16%),
+    /* The bloom, and the only coloured thing in here. It tracks --theme-color,
+       so the screen changes with the swatch the rest of the site already
+       answers to -- which is the part that makes this ours rather than a
+       copy of a studio's homepage. */
+    radial-gradient(
+      118% 92% at 50% 2%,
+      color-mix(in srgb, var(--theme-color) 17%, transparent) 0,
+      rgba(0, 0, 0, 0) 56%
+    ),
+    /* The glare, off-axis so it reads as a room reflected rather than a
+       gradient someone added. */
+    linear-gradient(
+      116deg,
+      rgba(255, 255, 255, 0.075) 0 13%,
+      rgba(255, 255, 255, 0) 38%
+    ),
+    /* The vignette, doing the work the barrel distortion cannot: it is
+       heaviest in the corners, which is where glass that curved would be
+       turning away from you. */
+    radial-gradient(
+      126% 112% at 50% 50%,
+      rgba(0, 0, 0, 0) 44%,
+      rgba(0, 0, 0, 0.76) 100%
+    );
+}
+
+/* The roll: the slow bright band a camera picks up off a tube it is not
+   synced to. Transform only, on its own layer, so it costs a composite and
+   no paint. Kept under 5% -- loud enough and it stops reading as a screen
+   and starts reading as a screen that is broken. */
+.crt-roll {
+  position: absolute;
+  /* Level with the picture, not above the glass. The band is light coming
+     off the phosphor, so the vignette and the glare are in front of it --
+     which also stops it brightening the corners, where it would read as a
+     bug rather than as a tube. */
+  z-index: 0;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 34%;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0,
+    rgba(255, 255, 255, 0.045) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: crt-roll 7.5s linear infinite;
+}
+
+@keyframes crt-roll {
+  from {
+    transform: translate3d(0, -110%, 0);
+  }
+
+  to {
+    transform: translate3d(0, 400%, 0);
+  }
+}
+
+/* The grain, over everything including the chrome, because it belongs to the
+   camera and not to the screen.
+
+   feTurbulence as a data URI and not a canvas: the browser rasterises the
+   160px tile once and tiles it, where a canvas would be a second surface to
+   allocate and repaint -- and an allocated-per-page canvas is exactly what
+   made the about page lag in November.
+
+   It moves on steps(1), six jumps a second, not sixty. Film grain is
+   discontinuous; grain that slides is a texture sliding. The layer is 172%
+   of the box in both directions so the largest jump still cannot expose an
+   edge, and the transform means those jumps are composites rather than
+   repaints. */
+.crt-screen::after {
+  content: '';
+  position: absolute;
+  inset: -36%;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.17;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  animation: crt-grain 900ms steps(1, end) infinite;
+}
+
+@keyframes crt-grain {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  16% {
+    transform: translate3d(-6%, -4%, 0);
+  }
+
+  33% {
+    transform: translate3d(5%, -7%, 0);
+  }
+
+  50% {
+    transform: translate3d(-3%, 6%, 0);
+  }
+
+  66% {
+    transform: translate3d(7%, 3%, 0);
+  }
+
+  83% {
+    transform: translate3d(-5%, 5%, 0);
+  }
+
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* The chrome. Mono at 10px, same as every other label on this page, so it
+   reads as the site's own small print and not as a skin.
+
+   Four rows: the labels, the dotted rule under them, the picture, the
+   timecode. The timecode says --:-- and that is not a placeholder standing
+   in for a real one -- it is what a player shows when there is nothing
+   loaded, which is true right now and stops being true when the video
+   lands. */
+.crt-chrome {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: min-content min-content minmax(0, 1fr) min-content;
+  gap: 0 clamp(10px, 1.6vw, 26px);
+  padding: clamp(11px, 1.5vw, 17px) clamp(13px, 1.8vw, 21px);
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.16em;
+}
+
+.crt-chrome::before {
+  content: '';
+  grid-area: 2 / 1 / 3 / -1;
+  height: 1px;
+  margin-top: clamp(9px, 1.2vw, 13px);
+  background: repeating-linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.2) 0 2px,
+    rgba(255, 255, 255, 0) 2px 6px
+  );
+}
+
+.crt-status {
+  grid-area: 1 / 1 / 2 / 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.crt-status::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--theme-color);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--theme-color) 85%, transparent);
+}
+
+/* The negative margin is the tracking. letter-spacing puts the gap after the
+   last letter too, so a centred grid item sits half a space right of centre
+   without it. */
+.crt-name {
+  grid-area: 1 / 2 / 2 / 3;
+  margin-right: -0.3em;
+  color: rgba(255, 255, 255, 0.5);
+  letter-spacing: 0.3em;
+}
+
+.crt-stack {
+  grid-area: 1 / 3 / 2 / 4;
+  justify-self: end;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.crt-time {
+  grid-area: 4 / 1 / 5 / 2;
+  color: rgba(255, 255, 255, 0.34);
+  letter-spacing: 0.12em;
+}
+
+/* Switch-on, once, when a project opens. 170ms puts it just behind the panel
+   it rides in on, which is on 140ms from the nth-child stagger above.
+
+   `backwards` and not `both`: the brightness filter has to be gone by the end
+   rather than left sitting on the element, because a filter on this box is a
+   stacking context and the grain's blend mode is living inside it. */
+.projects-list-view.is-in .crt-screen {
+  animation: crt-power 520ms 170ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes crt-power {
+  0% {
+    opacity: 0;
+    transform: scale3d(1, 0.006, 1);
+    filter: brightness(3.4) saturate(0);
+  }
+
+  22% {
+    opacity: 1;
+    transform: scale3d(1, 0.006, 1);
+    filter: brightness(3.4) saturate(0);
+  }
+
+  58% {
+    transform: scale3d(1, 1, 1);
+    filter: brightness(1.8) saturate(0.5);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+    filter: brightness(1) saturate(1);
+  }
 }
 
 .project-detail-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: clamp(22px, 3.4vw, 68px);
   align-items: start;
   padding-bottom: clamp(16px, 2.4vh, 34px);
@@ -2692,6 +3008,19 @@ button.contact-figure {
   background: #0b0b0bf2;
 }
 
+/* The screen keeps its texture at calm and loses its motion. The grain layer
+   stays exactly where it is -- a still frame of noise is still grain, and the
+   picture under it would look washed without it -- but it stops stepping, the
+   roll comes out of the DOM, and the tube does not warm up. */
+:root[data-motion='calm'] .crt-screen::after,
+:root[data-motion='calm'] .projects-list-view.is-in .crt-screen {
+  animation: none;
+}
+
+:root[data-motion='calm'] .crt-roll {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* The gate still gates -- the page is genuinely not ready -- it just
      arrives rather than fading. The mark is not turning at this tier either,
@@ -2706,6 +3035,18 @@ button.contact-figure {
   .hero-name img,
   .scroll-indicator-mark {
     animation: none;
+  }
+
+  /* `still` is only ever set from this same query, so these two are the
+     belt to device.js's braces. The grain holds its first frame. */
+  .crt-screen::after,
+  .crt-roll,
+  .projects-list-view.is-in .crt-screen {
+    animation: none;
+  }
+
+  .crt-roll {
+    display: none;
   }
 
   /* Was a gsap.set in an effect, which ran after the first paint and so
@@ -2967,6 +3308,19 @@ button.contact-figure {
 
   .project-detail-body {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The title comes out of the chrome at this width. Three mono labels at
+     0.16em across a 380px screen is three labels touching, and the one in
+     the middle is the only one repeating something already on the page
+     twice over. */
+  .crt-name {
+    display: none;
+  }
+
+  .crt-chrome {
+    font-size: 9px;
+    letter-spacing: 0.12em;
   }
 
   .project-row {
