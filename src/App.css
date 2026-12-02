@@ -2236,71 +2236,41 @@ button.contact-figure {
 }
 
 /* Registered so --menu-open is a number and not a string. gsap writes it
-   unitless, which is what the calc() below needs, but a typed property also
-   means that if anything ever wrote "0.5px" into it the browser would drop
-   that value and fall back to 0 -- rather than invalidating the width that
-   depends on it and collapsing the only navigation on the site. */
+   unitless, which is what the color-mix below needs, and a typed property
+   also means a bad value is dropped rather than taking the toggle's
+   background with it. */
 @property --menu-open {
   syntax: '<number>';
   inherits: true;
   initial-value: 0;
 }
 
-/* A 54px pill of five dots until you reach for it, from 2026-12-01. Hovering
-   it or opening it widens it to the 368px bar it used to be at all times, and
-   scrolling down takes it off the top of the screen until you scroll back up
-   -- that part is gsap, in PortfolioMenu.
+/* Rebuilt 2026-12-02. It was a pill centred at the top that widened on hover
+   to reveal the word MENU, and people could not tell it was a menu -- a row
+   of dots is an ellipsis or a loading indicator, and the one word that said
+   otherwise only appeared on hover, which does not exist on a phone.
 
-   --menu-open is the whole of the open/closed animation: one number, 0 to 1,
-   which gsap tweens and which the width here and the opacity of the mark and
-   the label below are all derived from. One animated value means those three
-   cannot drift out of step with each other, and it leaves the open width in
-   CSS, where it can go on being responsive without JS measuring anything --
-   see the 420px block, which only has to change what open means. */
+   It is a square button in the top-right corner now, which is where a menu
+   lives, holding a 3x3 grid of dots, which is what a menu looks like. Open,
+   the grid collapses into a downward arrow and a drawer comes down over the
+   top of the page.
+
+   The nav spans the full width because the drawer does; it is the toggle
+   that sits in the corner. pointer-events: none so that the three quarters
+   of this box which are empty do not sit over the page swallowing clicks --
+   the two children turn it back on for themselves. */
 .portfolio-menu {
   --theme-color: #ff4b18;
   --menu-line: #f2f2f20f;
-  --menu-gap: 4px;
-  --menu-collapsed-w: 54px;
-  --menu-open-w: min(368px, calc(100vw - 16px));
   --menu-open: 0;
-  width: calc(
-    var(--menu-collapsed-w) + var(--menu-open) *
-      (var(--menu-open-w) - var(--menu-collapsed-w))
-  );
-  color: #ffffff;
   position: fixed;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 10;
+  color: #ffffff;
   font-family: var(--font-mono);
-  transform-origin: top center;
-}
-
-/* Progressive enhancement, and here it is not optional: this is the only
-   navigation on the site. gsap arrives as a deferred chunk, so for the first
-   moments of a visit -- and for the whole of it, if that chunk never lands --
-   the pill opens on :hover through CSS alone.
-
-   :not(.has-engine) on all of it, and that is not belt-and-braces. gsap reads
-   the current computed value of --menu-open to tween from, so if :hover were
-   still setting it to 1 the first hover of the visit would have already
-   arrived at 1 before gsap looked -- and the one hover people notice most
-   would be the one that did not animate. */
-.portfolio-menu:not(.has-engine):hover,
-.portfolio-menu:not(.has-engine):focus-within,
-.portfolio-menu:not(.has-engine).is-open {
-  --menu-open: 1;
-}
-
-.portfolio-menu:not(.has-engine) {
-  transition: width 320ms cubic-bezier(0.33, 1, 0.68, 1);
-}
-
-.portfolio-menu:not(.has-engine) .menu-mark,
-.portfolio-menu:not(.has-engine) .menu-label {
-  transition: opacity 240ms ease;
+  pointer-events: none;
 }
 
 .portfolio-menu.theme-ember {
@@ -2315,85 +2285,154 @@ button.contact-figure {
   --theme-color: #5517ff;
 }
 
-/* Was a 64px / 1fr / 64px grid, which cannot survive the box closing to
-   54px: the two side tracks alone are wider than that, so the dots would be
-   shoved off centre on the way down and arrive squashed. Centring the icon
-   with flex and taking the mark and the label out of flow means the width
-   changes one thing only -- how much of them there is room to see. */
-.menu-top {
-  width: 100%;
-  height: 39px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  /* A <button> since 2026-12-01, so these undo the UA's own box. */
+/* 44px square, which is the smallest a touch target should be, and above the
+   drawer in z-order so it stays clickable once the drawer is over the page.
+   --menu-open keeps it fainter at rest than open; it used to drive the old
+   pill's width as well. */
+.menu-toggle {
+  width: 44px;
+  height: 44px;
+  position: absolute;
+  top: 12px;
+  right: clamp(12px, 2.4vw, 30px);
+  z-index: 2;
+  display: grid;
+  place-items: center;
   border: 0;
   padding: 0;
   color: inherit;
   font: inherit;
-  text-align: left;
-  /* -webkit- FIRST and the standard property second, here and in all four
-     places this appears. It is not a style preference: the build collapses
-     the pair and keeps whichever comes last, so with the standard one first
-     only -webkit-backdrop-filter shipped -- and Firefox, which supports the
-     standard property and not the prefix, got no blur on any of the menu
-     chrome at all. Check the built CSS has both if either line moves. */
-  /* Fainter closed than open, on the same --menu-open the width and the mark
-     and the label already ride: 34% of the tint at rest, all of it once the
-     pill is open, and the fade is in step with the widening because it is
-     literally the same number.
-
-     color-mix against --menu-line rather than a second colour of its own,
-     because that variable is not one value -- the calm tier swaps it for a
-     near-opaque dark panel when backdrop-filter comes off, and a hard-coded
-     rgba() here would quietly stop following it and leave that tier a bar
-     you cannot see. */
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
   background: color-mix(
     in srgb,
     var(--menu-line) calc(34% + var(--menu-open) * 66%),
     transparent
   );
+  /* -webkit- FIRST and the standard property second, here and everywhere
+     else it appears. The build collapses the pair and keeps whichever comes
+     last, so the other order shipped only the prefix -- and Firefox, which
+     supports the standard property and not the prefix, got no blur at all. */
   -webkit-backdrop-filter: blur(7px);
   backdrop-filter: blur(7px);
-  cursor: pointer;
-  user-select: none;
-  position: relative;
-  z-index: 2;
 }
 
-/* Held back until the pill is past half open, so neither of these is briefly
-   legible on top of the dots. opacity clamps to 0 and 1 on its own, so the
-   ends of this ramp need no clamp() around them. */
-.menu-mark {
+/* Comes down over the page on a transform and not a height: animating height
+   would lay the drawer and every link in it out again on each frame, where
+   translating a box already at its full size costs one composite.
+
+   gsap owns the motion, but this is the resting state, so a visit where that
+   chunk never lands still has a menu that opens -- see the :not(.has-engine)
+   rule below, which gives it a plain CSS transition instead. */
+.menu-drawer {
   position: absolute;
-  left: 6px;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  min-height: min(52vh, 540px);
+  background: #050505;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  transform: translate3d(0, -100%, 0);
+  pointer-events: none;
+}
+
+.portfolio-menu.is-open .menu-drawer {
+  pointer-events: auto;
+}
+
+/* The toggle's tint before gsap lands. :hover still matches here even though
+   the nav is pointer-events: none -- hovering a descendant that is
+   pointer-events: auto puts :hover on its ancestors regardless. */
+.portfolio-menu:not(.has-engine):hover,
+.portfolio-menu:not(.has-engine):focus-within,
+.portfolio-menu:not(.has-engine).is-open {
+  --menu-open: 1;
+}
+
+.portfolio-menu:not(.has-engine) .menu-drawer {
+  transition: transform 460ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.portfolio-menu:not(.has-engine).is-open .menu-drawer {
+  transform: translate3d(0, 0, 0);
+}
+
+.menu-drawer-inner {
+  min-height: inherit;
+  /* The top figure clears the toggle: 12px down plus its own 44px, and then
+     air, so the links never run up under it. */
+  padding: clamp(74px, 11vh, 116px) clamp(22px, 4vw, 64px) clamp(24px, 4vh, 44px);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) min-content;
+  gap: clamp(22px, 4vh, 46px);
+}
+
+/* Four across the width, which is the layout the old 368px column could not
+   have. The page name sits at the foot of each block with its index above
+   it, so the four read as a row of cards rather than as a list that happens
+   to be sideways. */
+.page-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: end;
+  gap: clamp(8px, 1.1vw, 16px);
+}
+
+.page-link {
+  min-height: clamp(92px, 16vh, 168px);
+  display: grid;
+  grid-template-rows: min-content minmax(0, 1fr);
+  gap: clamp(8px, 1.4vh, 16px);
+  padding: clamp(12px, 1.8vh, 20px) clamp(12px, 1.3vw, 20px);
+  background-color: rgba(255, 255, 255, 0.032);
+  color: #ffffff;
+  overflow: hidden;
+  text-transform: uppercase;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.page-link:hover,
+.page-link:focus-visible {
+  background-color: var(--theme-color);
+  color: #000000;
+}
+
+.page-index {
+  color: inherit;
   font-family: var(--font-mono);
-  font-size: 19px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: 0;
-  opacity: calc(var(--menu-open) * 2.4 - 1.4);
+  letter-spacing: 0.14em;
 }
 
-.menu-label {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
+/* The name. No per-link transition-delay any anymore -- gsap staggers the
+   whole rows now, and two staggers on one element only fight each other. */
+.page-link span:last-child {
+  align-self: end;
   font-family: var(--font-sans);
-  font-size: 9px;
-  font-weight: 700;
+  font-size: clamp(19px, 2.4vw, 36px);
+  font-weight: 400;
   line-height: 1;
-  opacity: calc(var(--menu-open) * 2.4 - 1.4);
+  letter-spacing: -0.01em;
+}
+
+.menu-drawer-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(16px, 3vw, 44px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: clamp(14px, 2.2vh, 24px);
 }
 
 .menu-icon {
-  width: 30px;
-  height: 18px;
-  flex: none;
+  width: 21px;
+  height: 21px;
   position: relative;
 }
 
@@ -2403,170 +2442,113 @@ button.contact-figure {
   background: var(--theme-color);
   position: absolute;
   transform: translate3d(0, 0, 0);
-  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
   backface-visibility: hidden;
 }
 
+/* The grid: three rows of three, on a 8px pitch in a 21px box. */
 .menu-icon span:nth-child(1) {
   left: 1px;
-  top: 7px;
+  top: 1px;
 }
 
 .menu-icon span:nth-child(2) {
-  left: 7px;
-  top: 7px;
+  left: 9px;
+  top: 1px;
 }
 
 .menu-icon span:nth-child(3) {
-  left: 13px;
-  top: 7px;
+  left: 17px;
+  top: 1px;
 }
 
 .menu-icon span:nth-child(4) {
-  left: 19px;
-  top: 7px;
+  left: 1px;
+  top: 9px;
 }
 
 .menu-icon span:nth-child(5) {
-  left: 25px;
-  top: 7px;
+  left: 9px;
+  top: 9px;
 }
 
+.menu-icon span:nth-child(6) {
+  left: 17px;
+  top: 9px;
+}
+
+.menu-icon span:nth-child(7) {
+  left: 1px;
+  top: 17px;
+}
+
+.menu-icon span:nth-child(8) {
+  left: 9px;
+  top: 17px;
+}
+
+.menu-icon span:nth-child(9) {
+  left: 17px;
+  top: 17px;
+}
+
+/* Open, the grid collapses into a downward arrow: a five-dot shaft down the
+   middle at x=9, and four more making the head.
+
+         .  .  .  .  .  .  .         y=0        .  X  .
+         .  .  .  X  .  .  .         y=4        .  X  .
+         X  .  .  X  .  .  X   ->    y=8        X  X  X
+         .  X  .  X  .  X  .         y=12        X X X
+         .  .  .  X  .  .  .         y=17        .  X  .
+
+   The two bottom corners sweep the furthest, inward and up, to become the
+   shaft and the tip -- which is what makes it read as the grid folding into
+   an arrow rather than as nine dots independently relocating. Every offset
+   below is `open position minus the rest position` above; move one of those
+   and both have to be re-derived. */
 .menu-icon.is-open span:nth-child(1) {
-  transform: translate3d(7px, -4px, 0);
+  transform: translate3d(0, 7px, 0);
 }
 
 .menu-icon.is-open span:nth-child(2) {
-  transform: translate3d(4px, 1px, 0);
+  transform: translate3d(0, -1px, 0);
 }
 
 .menu-icon.is-open span:nth-child(3) {
-  transform: translate3d(1px, 6px, 0);
+  transform: translate3d(0, 7px, 0);
 }
 
 .menu-icon.is-open span:nth-child(4) {
-  transform: translate3d(-2px, 1px, 0);
+  transform: translate3d(4px, 3px, 0);
 }
 
 .menu-icon.is-open span:nth-child(5) {
-  transform: translate3d(-5px, -4px, 0);
+  transform: translate3d(0, -5px, 0);
 }
 
-.menu-content {
-  width: 100%;
-  overflow: hidden;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  position: absolute;
-  top: 39px;
-  left: 0;
-  z-index: 1;
-  transform: translate3d(0, -10px, 0) scaleY(0.985);
-  transform-origin: top center;
-  background: var(--menu-line);
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
-  padding: var(--menu-gap);
-  transition:
-    opacity 210ms ease,
-    transform 430ms cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0s linear 430ms;
-  will-change: transform, opacity;
-  backface-visibility: hidden;
+.menu-icon.is-open span:nth-child(6) {
+  transform: translate3d(-4px, 3px, 0);
 }
 
-.portfolio-menu.is-open .menu-content {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translate3d(0, 0, 0) scaleY(1);
-  transition:
-    opacity 210ms ease,
-    transform 430ms cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0s linear 0s;
+.menu-icon.is-open span:nth-child(7) {
+  transform: translate3d(8px, -9px, 0);
 }
 
-.page-list {
-  background: var(--menu-line);
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
+.menu-icon.is-open span:nth-child(8) {
+  transform: translate3d(0, -5px, 0);
 }
 
-.page-link {
-  min-height: 48px;
-  display: grid;
-  grid-template-columns: 54px 1fr 54px;
-  align-items: center;
-  background-color: #000000;
-  background-clip: padding-box;
-  border-bottom: var(--menu-gap) solid transparent;
-  color: #ffffff;
-  overflow: hidden;
-  text-transform: uppercase;
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1;
-  transition:
-    background-color 180ms ease,
-    color 180ms ease;
-  transform: translateZ(0);
-  backface-visibility: hidden;
+.menu-icon.is-open span:nth-child(9) {
+  transform: translate3d(-8px, 0, 0);
 }
 
-.page-link:hover {
-  background-color: var(--theme-color);
-  color: #000000;
-}
-
-.page-link span {
-  position: relative;
-}
-
-.page-index {
-  padding-left: 13px;
-  color: inherit;
-  font-family: var(--font-mono);
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.page-link span:last-child {
-  justify-self: center;
-  transform: translate3d(0, 14px, 0);
-  opacity: 0;
-  transition:
-    opacity 240ms ease,
-    transform 360ms cubic-bezier(0.16, 1, 0.3, 1);
-  transition-delay: 0ms;
-  will-change: transform, opacity;
-  backface-visibility: hidden;
-}
-
-.portfolio-menu.is-open .page-link span:last-child {
-  transform: translate3d(0, 0, 0);
-  opacity: 1;
-}
-
-.portfolio-menu.is-open .page-link:nth-child(2) span:last-child {
-  transition-delay: 42ms;
-}
-
-.portfolio-menu.is-open .page-link:nth-child(3) span:last-child {
-  transition-delay: 84ms;
-}
-
-.portfolio-menu.is-open .page-link:nth-child(4) span:last-child {
-  transition-delay: 126ms;
-}
-
+/* In the drawer's foot row now, beside the theme swatches, so it is a full
+   width rule across the panel rather than a 28px strip in a narrow column.
+   The background and the --menu-gap border went with the column: there is a
+   solid panel behind it here. */
 .led-bar {
   height: 28px;
-  padding: 13px 2px 12px;
-  background: #000000;
-  background-clip: padding-box;
-  border-bottom: var(--menu-gap) solid transparent;
+  min-width: 0;
   position: relative;
 }
 
@@ -2620,11 +2602,8 @@ button.contact-figure {
 .theme-selector {
   height: 23px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--menu-gap);
-  background: var(--menu-line);
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
+  grid-template-columns: repeat(3, 38px);
+  gap: 5px;
 }
 
 .theme-selector button {
@@ -2858,10 +2837,10 @@ button.contact-figure {
   filter: none;
 }
 
-:root[data-motion='calm'] .menu-top,
-:root[data-motion='calm'] .menu-content,
-:root[data-motion='calm'] .page-list,
-:root[data-motion='calm'] .theme-selector {
+/* One backdrop-filter left on the menu, on the toggle. The drawer, the page
+   list and the theme strip all sit on a solid panel now and never had any
+   business frosting anything. */
+:root[data-motion='calm'] .menu-toggle {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -2871,8 +2850,6 @@ button.contact-figure {
    holding a composited layer for a transition that already promotes itself
    while it runs. Cheap individually, and exactly the kind of thing worth not
    doing on a device that has already told us it is behind. */
-:root[data-motion='calm'] .menu-icon span,
-:root[data-motion='calm'] .page-link span:last-child,
 :root[data-motion='calm'] .led-bar span {
   will-change: auto;
 }
@@ -2921,6 +2898,29 @@ button.contact-figure {
 }
 
 @media (max-width: 900px) {
+  .menu-drawer {
+    min-height: min(58vh, 520px);
+  }
+
+  .menu-drawer-inner {
+    padding-top: clamp(70px, 10vh, 100px);
+  }
+
+  .page-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The swatches take the row to themselves at this width -- the LED bar is
+     decoration and the only thing in the foot that can be dropped. */
+  .menu-drawer-foot {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: end;
+  }
+
+  .led-bar {
+    display: none;
+  }
+
   .home-work {
     padding: clamp(70px, 12vh, 140px) var(--home-gutter) clamp(80px, 13vh, 150px);
   }
@@ -3077,11 +3077,6 @@ button.contact-figure {
 }
 
 @media (max-width: 420px) {
-  /* Only what open means changes. The pill is the same 54px here. */
-  .portfolio-menu {
-    --menu-open-w: 100vw;
-  }
-
   .hero-name {
     gap: 0.14em;
     font-size: clamp(38px, 12vw, 54px);
@@ -3175,8 +3170,13 @@ button.contact-figure {
     grid-column: 3;
   }
 
-  .page-link {
-    grid-template-columns: 45px 1fr 45px;
+  /* Two up rather than four: four columns of a phone's width would put
+     PROJECTS on two lines in a 70px box. */
+  .page-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .page-link {
+    min-height: clamp(78px, 13vh, 110px);
+  }
 }

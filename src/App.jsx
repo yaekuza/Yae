@@ -266,14 +266,21 @@ function useMotionTier() {
   return tier
 }
 
+/* Nine, in a 3x3 grid, since 2026-12-02. It was five in a horizontal row,
+   and "a few werent able to figure it out" -- a row of dots reads as an
+   ellipsis or a loading indicator, not as a menu, and the only thing that
+   said MENU appeared on hover, which does not exist on a phone. A 3x3 grid
+   is a hamburger built out of the same pixel language as the project row
+   marks and the back-to-top chevron, so it costs nothing to read as one.
+   Open, the grid collapses into a downward arrow. */
+const MENU_DOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+
 const MenuIcon = memo(function MenuIcon({ open }) {
   return (
     <span className={`menu-icon ${open ? 'is-open' : ''}`} aria-hidden="true">
-      <span />
-      <span />
-      <span />
-      <span />
-      <span />
+      {MENU_DOTS.map((dot) => (
+        <span key={dot} />
+      ))}
     </span>
   )
 })
@@ -284,6 +291,7 @@ const PageList = memo(function PageList({ onNavigate }) {
       {pages.map((page, index) => (
         <a
           className="page-link"
+          data-drawer-row=""
           href={`#${page}`}
           key={page}
           onClick={(event) => {
@@ -347,6 +355,7 @@ function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChang
   const [engine, setEngine] = useState(null)
   const menuRef = useRef()
   const toggleRef = useRef(null)
+  const drawerRef = useRef(null)
   const motion = useMotionTier()
 
   /* The bar is a 54px pill of dots at rest and widens to the full 368px when
@@ -443,23 +452,32 @@ function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChang
     }
   }, [])
 
-  /* CSS centres the bar with translateX(-50%). Restating that as xPercent
-     hands the transform to gsap without moving anything, which it has to be
-     before the y tweens below touch it -- gsap writes the whole transform,
-     so a tween of y alone would otherwise throw the centring away and the
-     bar would jump a half-width to the right the first time you scrolled. */
+  /* gsap reads transforms off the computed matrix, where a percentage
+     translate has already been resolved to pixels -- so the drawer's resting
+     translate3d(0, -100%, 0) comes back as y: -540px, yPercent: 0, and a
+     tween to yPercent: 0 would land it still off-screen. Restating it as the
+     percentage it actually is costs nothing visually and is what makes the
+     tween mean what it says. The nav itself only needs its transform
+     claimed before the scroll hide starts writing y to it. */
   useEffect(() => {
-    if (engine && menuRef.current) {
-      engine.set(menuRef.current, { xPercent: -50, x: 0, y: 0 })
+    if (!engine) {
+      return
+    }
+
+    if (menuRef.current) {
+      engine.set(menuRef.current, { x: 0, y: 0 })
+    }
+
+    if (drawerRef.current) {
+      engine.set(drawerRef.current, { yPercent: -100, y: 0 })
     }
   }, [engine])
 
-  /* The whole open/closed animation is this one number. --menu-open runs 0 to
-     1 and CSS derives the width from it, along with the opacity of the mark
-     and the label, so there is a single tweened value and no way for the
-     three of them to drift apart. It also leaves the open width in CSS,
-     where it can go on being min(368px, 100vw - 16px) and 100vw on a phone
-     without JS having to measure anything. */
+  /* --menu-open is a 0-to-1 scalar CSS derives the toggle's tint from, so the
+     button is fainter at rest and full once you reach for it or open it. It
+     used to drive the pill's width as well, back when the bar widened on
+     hover to show the word MENU; the corner button has no width to animate,
+     and the drawer below carries the label instead. */
   useEffect(() => {
     const menu = menuRef.current
 
@@ -470,14 +488,83 @@ function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChang
     engine.to(menu, {
       '--menu-open': expanded ? 1 : 0,
       duration: motion === 'still' ? 0 : expanded ? 0.34 : 0.26,
-      // Out fast and settling, back in without the overshoot a bounce would
-      // give a box that is also a hit target.
       ease: expanded ? 'power3.out' : 'power2.inOut',
       overwrite: 'auto',
     })
 
     return undefined
   }, [engine, expanded, motion])
+
+  /* The drawer. It comes down over the top of the page on its own transform,
+     which is the cheap half of this -- the expensive half is the blur on the
+     view behind it, and that is CSS so the compositor owns it.
+
+     yPercent rather than a height: animating height would lay the drawer out
+     again on every frame, and the links inside it with it. Translating a box
+     that is already its full size costs one composite.
+
+     The links stagger in behind the panel rather than with it, so the drawer
+     arrives as a surface and then fills, instead of four rows sliding in
+     from off-screen. gsap owns both, but CSS holds the resting state -- see
+     .menu-drawer -- so a visit where the chunk never lands still has a menu
+     that opens, just without the stagger. */
+  useEffect(() => {
+    const drawer = drawerRef.current
+
+    if (!engine || !drawer) {
+      return undefined
+    }
+
+    const rows = drawer.querySelectorAll('[data-drawer-row]')
+    const instant = motion === 'still'
+    const timeline = engine.timeline()
+
+    if (open) {
+      timeline
+        .to(drawer, {
+          yPercent: 0,
+          duration: instant ? 0 : 0.62,
+          ease: 'power3.out',
+          overwrite: 'auto',
+        })
+        .fromTo(
+          rows,
+          { y: instant ? 0 : 22, opacity: instant ? 1 : 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: instant ? 0 : 0.52,
+            stagger: instant ? 0 : 0.045,
+            ease: 'power3.out',
+            overwrite: 'auto',
+          },
+          instant ? 0 : 0.18,
+        )
+    } else {
+      timeline
+        .to(rows, {
+          y: instant ? 0 : 10,
+          opacity: 0,
+          duration: instant ? 0 : 0.18,
+          ease: 'power2.in',
+          overwrite: 'auto',
+        })
+        .to(
+          drawer,
+          {
+            yPercent: -100,
+            duration: instant ? 0 : 0.44,
+            ease: 'power3.inOut',
+            overwrite: 'auto',
+          },
+          instant ? 0 : 0.08,
+        )
+    }
+
+    return () => {
+      timeline.kill()
+    }
+  }, [engine, motion, open])
 
   /* Hide on the way down, show on the way up -- driven imperatively rather
      than through state, because this runs off a scroll handler and a setState
@@ -606,10 +693,10 @@ function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChang
         'portfolio-menu',
         `theme-${activeThemeName}`,
         open ? 'is-open' : '',
-        // Tells CSS to stop handling the width itself. Until gsap lands, a
-        // :hover rule opens the pill so the only navigation on the site is
-        // never dead; from here on gsap writes --menu-open inline and that
-        // rule is outranked.
+        // Tells CSS to stop driving the drawer itself. Until gsap lands, a
+        // plain transform transition opens it, so the only navigation on the
+        // site is never dead; from here on gsap writes the transform inline
+        // and that rule is outranked.
         engine ? 'has-engine' : '',
       ]
         .filter(Boolean)
@@ -620,37 +707,37 @@ function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChang
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
     >
-      {/* A button, and it had to become one: this was a div with the click
-          handler on the nav around it, so the only navigation on the site
-          could not be reached by Tab at all. The collapsed pill made that
-          worse rather than better -- there is nothing to see but five dots
-          until something focuses it.
+      {/* Before the drawer in the DOM so Tab reaches it first -- open, then
+          tab into the links -- and above it in z-order so it stays clickable
+          once the drawer has come down over the page.
 
-          The handler moved off the nav with it, which also fixes a smaller
-          thing: clicking the open panel's own background used to toggle the
-          menu shut. */}
+          It is a <button> because it was a div with the click handler on the
+          nav around it, which meant the only navigation on the site could not
+          be reached by Tab at all. */}
       <button
         type="button"
-        className="menu-top"
+        className="menu-toggle"
         ref={toggleRef}
         aria-expanded={open}
+        aria-controls="menu-drawer"
         aria-label={open ? 'Close menu' : 'Open menu'}
         onClick={toggleMenu}
       >
-        <span className="menu-mark" aria-hidden="true">
-          &gt;|&lt;
-        </span>
         <MenuIcon open={open} />
-        <span className="menu-label">MENU</span>
       </button>
 
       {/* inert, not aria-hidden: clicking a link closes the menu while that
           link still holds focus, and aria-hidden over a focused element is
           invalid. inert drops focus along with the accessibility exposure. */}
-      <div className="menu-content" inert={!open}>
-        <PageList onNavigate={handleNavigate} />
-        <LedBar />
-        <ThemeSelector activeThemeName={activeThemeName} onThemeSelect={onThemeSelect} />
+      <div className="menu-drawer" id="menu-drawer" ref={drawerRef} inert={!open}>
+        <div className="menu-drawer-inner">
+          <PageList onNavigate={handleNavigate} />
+
+          <div className="menu-drawer-foot" data-drawer-row="">
+            <LedBar />
+            <ThemeSelector activeThemeName={activeThemeName} onThemeSelect={onThemeSelect} />
+          </div>
+        </div>
       </div>
     </nav>
   )

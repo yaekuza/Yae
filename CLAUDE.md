@@ -861,62 +861,74 @@ DOM order; do that again rather than eyeballing it.
 
 ## The nav menu
 
-Rebuilt 2026-12-01 — *"i want it to be at all times only the 3 ... size and when hovered or
-open its extends to its basic position as of now and too when user scrolls down it dissapears
-and when user scrolls up it shows up… utilize gsap"*.
+Rebuilt twice on consecutive days. **2026-12-01**: a centred pill that collapsed to five dots
+and widened on hover to show the word MENU. **2026-12-02**: *"a few werent able to figure it
+out"* — so a square grid button in the top-right corner, opening a drawer over the page. Read
+the diagnosis before changing it again.
 
-- **`--menu-open` is the entire open/closed animation: one number, 0 to 1.** gsap tweens
-  exactly that property and CSS derives the width *and* the opacity of `>|<` and `MENU` from
-  it. One animated value means those three cannot drift out of step, and it leaves the open
-  width in CSS — which is why it can go on being `min(368px, 100vw - 16px)` and `100vw` on a
-  phone **without JS measuring anything**. Don't replace this with a width tween.
-- **It is registered with `@property` as a `<number>`.** gsap writes CSS variables unitless
-  (confirmed in `CSSPlugin.js` — it reads the computed value and only appends a unit if the
-  start had one), so the `calc()` is safe. The registration is the failure mode: a bad value
-  gets dropped and falls back to 0 rather than invalidating the `width` that depends on it and
-  collapsing the only navigation on the site.
-- **The CSS `:hover` fallback is scoped `:not(.has-engine)`, and that is not belt-and-braces.**
-  gsap reads the current computed value to tween *from*. If `:hover` were still setting it to
-  1, the first hover of a visit would already be at 1 before gsap looked — and the one hover
-  people notice most would be the one that did not animate. `.has-engine` lands when gsap does.
-- **`.menu-top` is flex-centred with the mark and the label out of flow.** It was a
-  `64px / 1fr / 64px` grid, which cannot survive the box closing to 54px: the side tracks
-  alone are wider than that, so the dots would be shoved off centre on the way down.
-- **`gsap.set(menu, { xPercent: -50, x: 0 })` runs before any `y` tween, and it is required.**
-  gsap reads transforms from the computed matrix, so `translateX(-50%)` on a 54px pill comes
-  back as `x: -27px`. Tweening `y` without normalising first would bake that in and the bar
-  would sit a half-width off once it expanded.
-- **Hide/show is imperative, off a ref, not React state.** It runs from a scroll handler and a
-  `setState` per qualifying event would re-render the menu while the page is moving. Nothing in
-  the DOM depends on it but a transform.
-- **One capturing `scroll` listener on `window`, and nothing else works.** Every page is its
-  own scroll container, so there is no window scroll to watch and no single element to attach
-  to. Scroll events don't bubble but they *are* dispatched down the capture path, so one
-  listener hears all four without the menu knowing which page is mounted. A changed
-  `event.target` is treated as a page change, not a gesture.
-- **It will not hide under a cursor or over an open panel** (`pinnedRef`), and not within
-  `MENU_HIDE_AFTER` (90px) of the top, where vanishing reads as a glitch rather than as making
-  room. `MENU_SCROLL_DELTA` (7px) is there so the jitter at the end of a flick doesn't flip it.
-- **Hover is mouse-only** (`event.pointerType === 'mouse'`). A tap fires `pointerenter` too,
-  and letting it through would leave a touch user expanded with nothing open. On touch the
-  width is driven by `open` alone.
-- **Still not keyboard-reachable.** The toggle is a `<nav>` with an `onClick`, not a button —
-  pre-existing, and the collapsed pill makes it worse rather than better, since the only
-  affordance now is five dots. Worth fixing; it was not in scope here.
-- **The pill is fainter closed than open**, on the same `--menu-open` as everything else:
-  34% of `--menu-line`'s tint at rest, all of it once open, so the fade is in step with the
-  widening because it is the same number. It is a `color-mix` against the variable and not a
-  second hard-coded colour, because `--menu-line` is not one value — the `calm` tier swaps it
-  for a near-opaque dark panel, and an rgba() here would stop following it and leave that tier
-  a bar you cannot see.
-- **`-webkit-backdrop-filter` goes FIRST and the standard property second**, in all five places
-  it appears. Not a style preference: the build collapses the pair and keeps whichever comes
-  last, so with the standard one first **only `-webkit-backdrop-filter` shipped — and Firefox,
-  which supports the standard property and not the prefix, got no blur on any of the menu
-  chrome.** That went unnoticed from whenever the blur was added until 2026-12-02. If either
-  line moves, check the built CSS still contains both.
-- **The `backdrop-filter: blur(7px)` on `.menu-top` re-snapshots every frame of the width
-  tween.** The `calm` tier already strips it. Watch this if the menu ever feels heavy.
+### Why the pill failed
+
+- **A row of dots is not a menu affordance.** `•••••` reads as an ellipsis, a loading
+  indicator or decoration. The recognised shape is three stacked horizontal lines.
+- **The only thing that said MENU appeared on hover** — so the label was absent exactly when
+  someone was trying to work out what the thing was.
+- **Hover does not exist on touch.** Every phone visitor got five dots and nothing else, ever.
+  This is most likely where the reports came from.
+- **It was centred at the top**, which is where a logo lives. Mark-like glyph in logo position
+  reads as a logo.
+- Yae was offered a permanent `MENU` label beside the icon and **chose icon-only**, on the
+  basis that a 3×3 grid in the top-right corner is conventional enough on its own. If people
+  still miss it, that label is the next thing to try, not a third redesign.
+
+### How it works now
+
+- **Nine dots in a 3×3 grid**, which is a hamburger built from the same pixel language as the
+  project row marks and the back-to-top chevron, so it costs nothing to read as one. Open, the
+  grid collapses into a downward arrow: a five-dot shaft at x=9 with a four-dot head. **The
+  two bottom corners travel furthest, inward and up**, which is what makes it read as the grid
+  folding rather than as nine dots relocating. Every `is-open` offset is `open minus rest`;
+  move a rest position and both have to be re-derived.
+- **The nav spans the full width and is `pointer-events: none`**, because the drawer spans the
+  full width and only the toggle sits in the corner. The two children turn pointer events back
+  on for themselves, so three quarters of a full-width fixed box is not sitting over the page
+  eating clicks.
+- **The toggle is 44px square** — the floor for a touch target — and above the drawer in
+  z-order so it stays clickable once the drawer is down, while coming *before* it in the DOM
+  so Tab reaches it first.
+- **The drawer animates on `yPercent`, not height.** Animating height would lay the drawer and
+  every link in it out again every frame; translating a box already at full size costs one
+  composite. gsap owns the motion and the row stagger; CSS holds the resting state and a plain
+  transition under `:not(.has-engine)`, so a visit where that chunk never lands still has a
+  working menu.
+- **`gsap.set(drawer, { yPercent: -100, y: 0 })` on engine load is required.** gsap reads
+  transforms off the computed matrix, where `translate3d(0, -100%, 0)` has already resolved to
+  pixels — so it comes back as `y: -540px, yPercent: 0`, and a tween to `yPercent: 0` would
+  land the drawer still off-screen. Same trap the old centred pill had with `xPercent`.
+- **The links re-laid out for the wide band**: four cards across the width, index above and
+  name at the foot of each, two up below 900px. The per-link CSS `transition-delay` stagger is
+  gone — gsap staggers whole rows now, and two staggers on one element only fight.
+- **The page content blurs behind it**, 4px, as it always has. Yae was offered push-and-scale
+  and chose to keep the blur.
+- **`--menu-open` survives as the toggle's tint scalar** (34% at rest, 100% open or reached
+  for). It used to drive the pill's width; the corner button has no width to animate.
+- **`-webkit-backdrop-filter` goes FIRST and the standard property second.** The build
+  collapses the pair and keeps whichever comes last, so the other order shipped only the
+  prefix — and Firefox, which supports the standard property and not the prefix, got no blur
+  at all. Check the built CSS still has both if either line moves.
+
+### Focus and keyboard
+
+- **The toggle is a `<button>` with `aria-expanded` and `aria-controls`.** It was a `<div>`
+  with the click handler on the `<nav>`, so the only navigation on the site could not be
+  tabbed to at all.
+- **Escape closes it and returns focus to the toggle.** Focus leaving the nav closes it too —
+  the keyboard's version of the outside click; `onBlur` is `focusout`, so it checks
+  `relatedTarget` is outside first.
+- **The scroll-hide uses `opacity`, never `autoAlpha`.** `autoAlpha` adds `visibility: hidden`
+  and takes the bar out of the tab order, and since the eased scroll routes the arrow keys
+  through its glide, a keyboard user scrolling down would hide the menu with no way back.
+  `MENU_HIDDEN_Y` puts it above the viewport so a cursor cannot reach it either way; focusing
+  it calls the scroll handler's own `setHidden(false)` through `setHiddenRef`.
 
 ## Performance and device tiers
 
