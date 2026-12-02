@@ -573,7 +573,7 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
       >
         <nav className="menu-panel" aria-label="Primary navigation">
           <ul className="menu-pages">
-            {pages.map((page, index) => (
+            {pages.map((page) => (
               <li className="menu-page" key={page} data-menu-row="">
                 <a
                   className={`menu-page-link ${page === currentView ? 'is-current' : ''}`}
@@ -581,11 +581,10 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
                   aria-current={page === currentView ? 'page' : undefined}
                   onClick={(event) => handleNavigate(event, page)}
                 >
-                  <span className="menu-page-index">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
                   {/* data-name feeds the ::before copy that offsets out
-                      from behind it on hover -- see .menu-page-name. */}
+                      from behind it -- see .menu-page-name. It is the hover,
+                      and at rest it is also how the current page is
+                      marked. */}
                   <span className="menu-page-name" data-name={page}>
                     {page}
                   </span>

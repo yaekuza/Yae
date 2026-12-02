@@ -888,11 +888,17 @@ not go back to partial coverage.**
 - **Set in the site's own language, not a menu's.** Page names in Newsreader at display size —
   the face the ABOUT / PROJECTS / CONTACT titles already use, and these *are* those titles, so
   it is the same role and not a fifth use; `font-optical-sizing: none` and weight 400 for the
-  same reason `.about-entry-label` has them. Mono index numbers. One hairline above the foot.
-  Space doing the separating, which is what the about lists proved reads as calm here.
+  same reason `.about-entry-label` has them. One hairline above the foot. Space doing the
+  separating, which is what the about lists proved reads as calm here.
+- **No index numbers.** `01 / 02 / 03 / 04` came off 2026-12-02. Four items do not need
+  numbering, and the column they sat in was 76px of empty gutter in front of each word.
 - **`--theme-color` appears exactly twice**: the current page's index, and on hover. On this
   site that colour means "this does something", so spending it anywhere else would dilute it.
-- **The current page is marked** with `.is-current` and `aria-current="page"`.
+- **The current page is marked** with `aria-current="page"`, and visually by wearing the
+  hover at rest — the ghost at 45% and a smaller offset. The index numbers used to carry that
+  job; reusing the hover for it means no new object in a panel whose whole point is that
+  there is almost nothing in it. "You are here" and "this is what you would be reaching for"
+  become the same gesture at two strengths.
 - **The LED bar is gone.** It was decoration in a narrow column and had no place in a clean
   full-page panel. Don't re-add it without asking.
 - **The theme control is three words, not three swatches.** Coloured rectangles were the least
