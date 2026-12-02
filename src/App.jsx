@@ -359,9 +359,16 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
     }
   }, [engine])
 
-  /* The panel comes down over the page, then the rows arrive behind it. Two
-     movements rather than one, so it reads as a surface being drawn over the
-     site and then filling, instead of a list flying in from off-screen.
+  /* Two movements and no more, which is the whole sequence: the panel comes
+     down, the rows arrive behind it. It reads as a surface drawn over the
+     site and then filling, rather than a list flying in from off-screen.
+
+     Halved on 2026-12-02 -- "make it somewhat quicker and there are too many
+     animations". It was 0.72s on the panel with the rows starting at 0.3 and
+     taking 0.6 over a 0.055 stagger, so the last row landed near 1.15s. It
+     lands at 0.6 now, and the rows travel 18px instead of 34, because less
+     distance reads as faster at the same duration. A menu is a thing you are
+     passing through.
 
      yPercent and opacity only: one composited layer translating and some
      text fading, and nothing in here lays out while it moves. */
@@ -380,30 +387,30 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
       timeline
         .to(overlay, {
           yPercent: 0,
-          duration: instant ? 0 : 0.72,
-          ease: 'power4.inOut',
+          duration: instant ? 0 : 0.44,
+          ease: 'power3.inOut',
           overwrite: 'auto',
         })
         .fromTo(
           rows,
-          { y: instant ? 0 : 34, opacity: instant ? 1 : 0 },
+          { y: instant ? 0 : 18, opacity: instant ? 1 : 0 },
           {
             y: 0,
             opacity: 1,
-            duration: instant ? 0 : 0.6,
-            stagger: instant ? 0 : 0.055,
-            ease: 'power3.out',
+            duration: instant ? 0 : 0.34,
+            stagger: instant ? 0 : 0.035,
+            ease: 'power2.out',
             overwrite: 'auto',
           },
-          instant ? 0 : 0.3,
+          instant ? 0 : 0.14,
         )
     } else {
       timeline
         .to(rows, {
-          y: instant ? 0 : 12,
+          y: instant ? 0 : 8,
           opacity: 0,
-          duration: instant ? 0 : 0.22,
-          stagger: instant ? 0 : 0.03,
+          duration: instant ? 0 : 0.14,
+          stagger: instant ? 0 : 0.02,
           ease: 'power2.in',
           overwrite: 'auto',
         })
@@ -411,11 +418,11 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
           overlay,
           {
             yPercent: -100,
-            duration: instant ? 0 : 0.6,
-            ease: 'power4.inOut',
+            duration: instant ? 0 : 0.36,
+            ease: 'power3.inOut',
             overwrite: 'auto',
           },
-          instant ? 0 : 0.1,
+          instant ? 0 : 0.06,
         )
     }
 
@@ -577,7 +584,11 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
                   <span className="menu-page-index">
                     {String(index + 1).padStart(2, '0')}
                   </span>
-                  <span className="menu-page-name">{page}</span>
+                  {/* data-name feeds the ::before copy that offsets out
+                      from behind it on hover -- see .menu-page-name. */}
+                  <span className="menu-page-name" data-name={page}>
+                    {page}
+                  </span>
                 </a>
               </li>
             ))}
@@ -586,17 +597,24 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
           <div className="menu-foot" data-menu-row="">
             <span className="menu-foot-label">THEME</span>
 
+            {/* Three names, not three swatches. They were coloured
+                rectangles, which is the least clean thing that could sit in
+                the foot of a panel like this and also asks you to guess what
+                they do -- the only way to know was to click one. A word
+                carries its own label, and setting each in its own colour
+                keeps everything the swatches were saying. */}
             <div className="menu-themes">
               {themes.map((theme) => (
                 <button
                   type="button"
                   className={`menu-theme ${activeThemeName === theme.name ? 'is-active' : ''}`}
                   style={{ '--swatch-color': theme.color }}
-                  aria-label={`${theme.name} colour theme`}
                   aria-pressed={activeThemeName === theme.name}
                   key={theme.name}
                   onClick={() => onThemeSelect(theme.name)}
-                />
+                >
+                  {theme.name}
+                </button>
               ))}
             </div>
           </div>

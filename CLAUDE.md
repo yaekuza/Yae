@@ -895,12 +895,40 @@ not go back to partial coverage.**
 - **The current page is marked** with `.is-current` and `aria-current="page"`.
 - **The LED bar is gone.** It was decoration in a narrow column and had no place in a clean
   full-page panel. Don't re-add it without asking.
+- **The theme control is three words, not three swatches.** Coloured rectangles were the least
+  clean thing in the panel, and the only way to find out what they did was to click one. Each
+  name is set in its own colour when active, which keeps everything the swatches were saying
+  and adds the label they never had. Yae offered to have it removed entirely; keeping it as
+  text answers the same complaint without deleting a feature.
+
+### The hover
+
+A second copy of the page name in `--theme-color`, sitting exactly behind the first and
+sliding out from under it on hover. **Misregistration** — what a two-colour print does when
+the plates are a hair out of line — which is the same graphic family as the pixel marks and
+the logo, and is pointedly not an underline wipe, which is what every other big-type menu
+does.
+
+- **`content: attr(data-name)`, not a duplicated span**, so there is one copy of the word in
+  the DOM and a screen reader is not read it twice. It inherits the `text-transform` from the
+  rule above it.
+- **`.menu-page-name` carries `position: relative; z-index: 0`** so the `::before` at `-1` sits
+  behind its text and cannot escape into the panel — a positioned element with a z-index makes
+  its own stacking context.
+- **Transform and opacity only.** The offset is a `clamp` because at 104px a 6px shift is
+  invisible and at 40px a 13px shift is a mess.
 
 ### Motion
 
-- **`yPercent` on the panel, then the rows stagger in behind it.** Two movements, so it reads
-  as a surface drawn over the site and then filling, not a list flying in from off-screen.
-  Nothing in it lays out while it moves: one composited layer translating, and text fading.
+- **`yPercent` on the panel, then the rows stagger in behind it. Two movements, and that is
+  the whole sequence** — it reads as a surface drawn over the site and then filling, not a
+  list flying in from off-screen. Nothing in it lays out while it moves: one composited layer
+  translating, and text fading.
+- **Halved on 2026-12-02** — *"make it somewhat quicker and there are too many animations"*.
+  It was 0.72s on the panel with the rows starting at 0.3 and taking 0.6 over a 0.055 stagger,
+  so the last row landed near 1.15s; it lands at 0.6 now. The rows also travel 18px rather
+  than 34, because **less distance reads as faster at the same duration**. A menu is a thing
+  you pass through.
 - **`gsap.set(overlay, { yPercent: -100, y: 0 })` on engine load is required.** gsap reads
   transforms off the computed matrix, where the resting `translate3d(0, -100%, 0)` has already
   resolved to pixels — so it comes back as `y: -900px, yPercent: 0`, and a tween to

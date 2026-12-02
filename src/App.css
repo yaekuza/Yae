@@ -2284,9 +2284,8 @@ button.contact-figure {
   text-transform: uppercase;
   user-select: none;
   transition:
-    border-color 220ms ease,
-    background-color 220ms ease,
-    color 220ms ease;
+    border-color 200ms ease,
+    color 200ms ease;
 }
 
 .menu-button:hover,
@@ -2386,8 +2385,16 @@ button.contact-figure {
 /* Newsreader, which is the face the page titles are already set in -- these
    are those titles, so it is the same role and not a fifth use. 400 and
    optical sizing off, the same as .about-entry-label, or the browser picks a
-   display cut at this size and the weight jumps. */
+   display cut at this size and the weight jumps.
+
+   position and z-index: 0 are for the ghost below, which has to sit behind
+   this text and in front of nothing else. A positioned element with a
+   z-index makes its own stacking context, so the -1 underneath cannot
+   escape into the panel. */
 .menu-page-name {
+  position: relative;
+  z-index: 0;
+  display: inline-block;
   font-family: var(--font-serif);
   font-size: clamp(40px, 7.4vw, 104px);
   font-weight: 400;
@@ -2395,6 +2402,40 @@ button.contact-figure {
   line-height: 1.04;
   letter-spacing: 0.004em;
   text-transform: uppercase;
+}
+
+/* The hover: a second copy of the word in the theme colour, sitting exactly
+   behind the first and sliding out from under it. Misregistration -- the
+   thing a two-colour print does when the plates are a hair out of line --
+   which is the same graphic family as the pixel marks and the logo, and is
+   not an underline wipe, which is what every other big-type menu does.
+
+   attr(data-name) rather than a duplicated span, so there is one copy of
+   the word in the DOM and a screen reader is not read it twice. It
+   inherits the uppercase from the rule above.
+
+   transform and opacity only, so it is one composited layer moving a few
+   pixels. The offset is a clamp because at 104px a 6px shift is nothing and
+   at 40px a 13px shift is a mess. */
+.menu-page-name::before {
+  content: attr(data-name);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  white-space: nowrap;
+  color: var(--theme-color);
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 300ms ease;
+}
+
+.menu-page-link:hover .menu-page-name::before,
+.menu-page-link:focus-visible .menu-page-name::before {
+  opacity: 1;
+  transform: translate3d(clamp(6px, 0.72vw, 14px), clamp(5px, 0.6vw, 12px), 0);
 }
 
 .menu-foot {
@@ -2415,29 +2456,39 @@ button.contact-figure {
   color: rgba(255, 255, 255, 0.42);
 }
 
+/* Words, not swatches. Three coloured rectangles were the least clean thing
+   in the panel and the only way to find out what they did was to click one;
+   a name says it, and setting the active one in its own colour keeps
+   everything the rectangles were saying. */
 .menu-themes {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(12px, 1.4vw, 22px);
 }
 
 .menu-theme {
-  width: 34px;
-  height: 18px;
   border: 0;
   padding: 0;
-  background: var(--swatch-color);
-  opacity: 0.4;
-  transition: opacity 200ms ease;
+  background: none;
+  color: rgba(255, 255, 255, 0.3);
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 0.74vw, 11px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  transition: color 200ms ease;
 }
 
 .menu-theme:hover,
 .menu-theme:focus-visible {
-  opacity: 0.8;
+  color: rgba(255, 255, 255, 0.72);
 }
 
+/* Its own colour, not the active theme's: the point of the row is to show
+   what each one would give you. */
 .menu-theme.is-active {
-  opacity: 1;
+  color: var(--swatch-color);
 }
 
 @keyframes section-rule-in {
