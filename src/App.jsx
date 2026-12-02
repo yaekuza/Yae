@@ -307,12 +307,27 @@ const MENU_SCROLL_DELTA = 7
    glitch rather than as making room. */
 const MENU_HIDE_AFTER = 90
 
+/* Where the flower should sit for a given page: the vertical middle of that
+   row, measured against the list. offsetTop and not getBoundingClientRect,
+   because the rows carry a gsap transform while the panel is opening and a
+   rect would report them mid-flight -- offsetTop is layout, which the
+   transform does not touch. */
+function rowCentre(list, page) {
+  const row = list?.querySelector(`[data-page="${page}"]`)
+
+  return row ? row.offsetTop + row.offsetHeight / 2 : 0
+}
+
 function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange, onThemeSelect }) {
   const [open, setOpen] = useState(false)
   const [hoveredPage, setHoveredPage] = useState(null)
+  const [bloomReady, setBloomReady] = useState(false)
   const [engine, setEngine] = useState(null)
   const buttonRef = useRef(null)
   const overlayRef = useRef(null)
+  const listRef = useRef(null)
+  const bloomCanvasRef = useRef(null)
+  const bloomRef = useRef(null)
   const motion = useMotionTier()
 
   const openRef = useRef(false)
@@ -333,6 +348,7 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
      next opening starts from where you actually are rather than from
      whatever you last happened to pass over. */
   const previewPage = hoveredPage ?? currentView
+  const themeColor = (themes.find((theme) => theme.name === activeThemeName) ?? themes[1]).color
 
   const handleNavigate = useCallback(
     (event, page) => {
@@ -457,6 +473,56 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
       timeline.kill()
     }
   }, [engine, motion, open])
+
+  /* The hover, and the only mark of where you are: one flower in the gutter
+     the index numbers used to occupy, growing beside the page you are on and
+     travelling to whichever you point at.
+
+     It is the same rose the footer garden grows on its letters -- see
+     createBloom. The hover before this was a misregistered copy of the word,
+     which was a device invented for the menu and used nowhere else; this is
+     the site's own artwork doing the job. One flower rather than four means
+     moving between rows is a thing travelling, not four things blinking.
+
+     Loaded with the garden chunk, on open rather than on mount, so a visitor
+     who never opens the menu never fetches it. */
+  useEffect(() => {
+    const canvas = bloomCanvasRef.current
+
+    if (!open || !canvas) {
+      return undefined
+    }
+
+    let live = true
+
+    import('./garden').then(({ createBloom }) => {
+      if (!live) {
+        return
+      }
+
+      bloomRef.current = createBloom(canvas, { instant: motion === 'still' })
+      setBloomReady(true)
+    })
+
+    return () => {
+      live = false
+      bloomRef.current?.destroy()
+      bloomRef.current = null
+      setBloomReady(false)
+    }
+  }, [motion, open])
+
+  /* Separate from creating it, and that is the whole design: moving the
+     flower must not rebuild it, or hovering down the list would be four
+     flowers each starting from a closed bud instead of one travelling. */
+  useEffect(() => {
+    if (!bloomReady) {
+      return
+    }
+
+    bloomRef.current?.setColor(themeColor)
+    bloomRef.current?.moveTo(rowCentre(listRef.current, previewPage))
+  }, [bloomReady, previewPage, themeColor])
 
   /* Hide on the way down, show on the way up, driven imperatively rather than
      through state: this runs off a scroll handler and a setState per
@@ -600,28 +666,37 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
         inert={!open}
       >
         <nav className="menu-panel" aria-label="Primary navigation">
-          <ul className="menu-pages" onPointerLeave={() => setHoveredPage(null)}>
-            {pages.map((page) => (
-              <li className="menu-page" key={page} data-menu-row="">
-                <a
-                  className={`menu-page-link ${page === currentView ? 'is-current' : ''}`}
-                  href={page === 'home' ? '#' : `#${page}`}
-                  aria-current={page === currentView ? 'page' : undefined}
-                  onClick={(event) => handleNavigate(event, page)}
-                  onFocus={() => setHoveredPage(page)}
-                  onPointerEnter={() => setHoveredPage(page)}
-                >
-                  {/* data-name feeds the ::before copy that offsets out
-                      from behind it -- see .menu-page-name. It is the hover,
-                      and at rest it is also how the current page is
-                      marked. */}
-                  <span className="menu-page-name" data-name={page}>
-                    {page}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          {/* A wrapper, because the canvas cannot be a child of the <ul> --
+              a list may only contain list items, and the flower has to share
+              a positioned box with the rows for offsetTop to mean the same
+              thing to both. */}
+          <div
+            className="menu-pages"
+            ref={listRef}
+            onPointerLeave={() => setHoveredPage(null)}
+          >
+            {/* In the gutter the index numbers used to fill. aria-hidden
+                because it says nothing a screen reader has not already been
+                told by aria-current. */}
+            <canvas className="menu-bloom" ref={bloomCanvasRef} aria-hidden="true" />
+
+            <ul className="menu-pages-list">
+              {pages.map((page) => (
+                <li className="menu-page" key={page} data-menu-row="" data-page={page}>
+                  <a
+                    className="menu-page-link"
+                    href={page === 'home' ? '#' : `#${page}`}
+                    aria-current={page === currentView ? 'page' : undefined}
+                    onClick={(event) => handleNavigate(event, page)}
+                    onFocus={() => setHoveredPage(page)}
+                    onPointerEnter={() => setHoveredPage(page)}
+                  >
+                    <span className="menu-page-name">{page}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
 
           {/* Every image rendered and stacked, with opacity picking one,
               rather than swapping a src. A src swap decodes on the way in,

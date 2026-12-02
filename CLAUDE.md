@@ -930,48 +930,39 @@ shown at the right side so that the menu isnt too empty"*.
 - **Hidden below 900px.** There is no hover on a touch screen to drive it and no width to give
   it. The images are still fetched, because they are the contact page's.
 
-### The hover
+### The hover: one flower
 
-A second copy of the page name in `--theme-color`, sitting exactly behind the first and
-sliding out from under it on hover. **Misregistration** — what a two-colour print does when
-the plates are a hair out of line — which is the same graphic family as the pixel marks and
-the logo, and is pointedly not an underline wipe, which is what every other big-type menu
-does.
+*"instead do something with the flowers that was provided to you"* (2026-12-02). It had been a
+misregistered copy of the page name in the theme colour — which read well enough, but it was a
+device invented for the menu and used nowhere else on the site. This is the footer garden's
+own rose instead.
 
-- **`content: attr(data-name)`, not a duplicated span**, so there is one copy of the word in
-  the DOM and a screen reader is not read it twice. It inherits the `text-transform` from the
-  rule above it.
-- **`.menu-page-name` carries `position: relative; z-index: 0`** so the `::before` at `-1` sits
-  behind its text and cannot escape into the panel — a positioned element with a z-index makes
-  its own stacking context.
-- **Transform and opacity only.** The offset is a `clamp` because at 104px a 6px shift is
-  invisible and at 40px a 13px shift is a mess.
-
-### Motion
-
-- **`yPercent` on the panel, then the rows stagger in behind it. Two movements, and that is
-  the whole sequence** — it reads as a surface drawn over the site and then filling, not a
-  list flying in from off-screen. Nothing in it lays out while it moves: one composited layer
-  translating, and text fading.
-- **Halved on 2026-12-02** — *"make it somewhat quicker and there are too many animations"*.
-  It was 0.72s on the panel with the rows starting at 0.3 and taking 0.6 over a 0.055 stagger,
-  so the last row landed near 1.15s; it lands at 0.6 now. The rows also travel 18px rather
-  than 34, because **less distance reads as faster at the same duration**. A menu is a thing
-  you pass through.
-- **`gsap.set(overlay, { yPercent: -100, y: 0 })` on engine load is required.** gsap reads
-  transforms off the computed matrix, where the resting `translate3d(0, -100%, 0)` has already
-  resolved to pixels — so it comes back as `y: -900px, yPercent: 0`, and a tween to
-  `yPercent: 0` would leave the panel exactly where it was. Both previous versions hit this
-  same trap, with `xPercent` and then with the drawer.
-- **`.has-engine` is on the overlay, not the nav.** Without it the CSS fallback transition and
-  gsap would ease the same property at once.
-- **Entry animations on the page behind are paused until the boot screen lifts** — see
-  `.portfolio-page:not(.is-booted) .view-layer *`. Not strictly the menu's business, but it is
-  the same class of bug: contact's shutter runs from 140ms to 1090ms after mount and the boot
-  gate lifts somewhere inside that, so the photo arrived with its bars frozen half-cleared.
-- **The page no longer blurs behind it.** It used to be a 4px filter over every `.view-layer` —
-  on home that is the footer canvas and four screenshots, re-rasterized every frame of a 260ms
-  transition, underneath something opaque.
+- **`createBloom` in `src/garden.js` draws the same `rose` the garden grows on its letters.**
+  Same petal geometry, same spring opening them, same spiral finishing the centre. Nothing in
+  it reimplements a flower — it draws one of those, moves it, and stops. If `rose` changes,
+  this changes with it, which is the point.
+- **One flower, not four.** It sits beside the page you are on and travels to whichever you
+  point at, so moving down the list is a thing travelling rather than four things blinking.
+  That also makes it the hover *and* the you-are-here mark at once — one object doing both, in
+  a panel whose whole point is that there is almost nothing in it.
+- **It lives in the gutter the `01 / 02` index numbers vacated**, which is why there was room.
+- **Creating it and moving it are two separate effects, deliberately.** Moving it must not
+  rebuild it, or every hover would start from a closed bud.
+- **`rowCentre` uses `offsetTop`, not `getBoundingClientRect`.** The rows carry a gsap
+  transform while the panel is opening and a rect would report them mid-flight; `offsetTop` is
+  layout, which the transform does not touch.
+- **`pointer-events: none` on the canvas matters more than it looks.** It sits over the left
+  end of every row, and without it the row beneath the flower could not be hovered — the one
+  row you are most likely reaching for.
+- **The rAF loop runs only while the bloom is opening or travelling.** A flower sitting still
+  costs nothing.
+- **`age` runs at 1.75× the clock.** The bloom reads as finished near 1100ms at its own pace,
+  which is slow for something answering a cursor; scaling age keeps it the same flower rather
+  than retuning the petal timings.
+- **The garden chunk now loads when the menu opens**, not only near the home footer. A visitor
+  who never opens the menu never fetches it.
+- **`.is-current` as a class is gone.** The flower is the visual mark and `aria-current` is the
+  semantic one, so the class styled nothing — the same dead-attribute trap as `.hero-logo`.
 
 ### Focus and keyboard (carried over — these were never the problem)
 

@@ -326,6 +326,165 @@ function rose(brush, cx, cy, R, rot, el, age, tilt, colors) {
   }
 }
 
+/* One flower on its own canvas, for the menu's hover.
+
+   It is the same `rose` the footer garden grows on its letters, which is the
+   point: the menu's hover had been a misregistered copy of the word, and
+   that was a device invented for the menu and used nowhere else on the site.
+   This is the site's own artwork doing the job instead.
+
+   Everything above is reused as-is -- the petal geometry, the spring that
+   opens them, the spiral that finishes the centre. Nothing here reimplements
+   a flower; it draws one of those, moves it, and stops.
+
+   The loop runs only while there is something to do: while the bloom is
+   still opening, or while it is travelling between two rows. A flower
+   sitting still costs nothing. */
+export function createBloom(canvas, options = {}) {
+  const ctx = canvas.getContext('2d')
+  const brush = painter(ctx)
+  const r = rng(options.seed || 48271)
+
+  /* What `rose` wants of an element: two phases that shake the petal outline
+     off a perfect circle, and the number of turns in the centre spiral. */
+  const el = {
+    ph1: r() * Math.PI * 2,
+    ph2: r() * Math.PI * 2,
+    turns: 1.15 + r() * 0.7,
+  }
+
+  let colors = {
+    bloom: options.color || '#ff4b18',
+    line: 'rgba(255, 255, 255, 0.78)',
+  }
+
+  /* The bloom reads as finished around 1100ms at its own pace, which is slow
+     for something answering a cursor. Age runs faster than the clock rather
+     than the petal timings being retuned, so this stays the same flower. */
+  const RATE = 1.75
+  const TRAVEL = 0.18
+
+  let W = 0
+  let H = 0
+  let dpr = 1
+  let radius = 0
+  let frame = null
+  let start = null
+  let y = null
+  let targetY = 0
+  let instant = Boolean(options.instant)
+
+  function paint(age) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+    if (y == null || radius <= 0) {
+      return
+    }
+
+    ctx.save()
+    ctx.scale(dpr, dpr)
+    // Tilted a little off the page, the way the ones on the footer sit.
+    rose(brush, W / 2, y, radius, -0.18, el, age, [0.12, -0.3], colors)
+    ctx.restore()
+  }
+
+  function tick(timestamp) {
+    if (start == null) {
+      start = timestamp
+    }
+
+    const age = (timestamp - start) * RATE
+    const distance = targetY - y
+
+    if (Math.abs(distance) < 0.4) {
+      y = targetY
+    } else {
+      y += distance * TRAVEL
+    }
+
+    paint(age)
+
+    // Petals, spiral and collar are all done by about 1100ms of age.
+    const growing = age < 1200
+    const moving = y !== targetY
+
+    frame = growing || moving ? window.requestAnimationFrame(tick) : null
+  }
+
+  function run() {
+    if (instant) {
+      paint(4000)
+      return
+    }
+
+    if (frame == null) {
+      frame = window.requestAnimationFrame(tick)
+    }
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect()
+
+    if (!rect.width || !rect.height) {
+      return
+    }
+
+    dpr = Math.min(window.devicePixelRatio || 1, 2)
+    W = rect.width
+    H = rect.height
+    canvas.width = Math.round(W * dpr)
+    canvas.height = Math.round(H * dpr)
+    radius = Math.max(9, Math.min(W * 0.42, 30))
+
+    if (y == null) {
+      y = targetY
+    }
+
+    paint(instant ? 4000 : start == null ? 0 : (performance.now() - start) * RATE)
+  }
+
+  resize()
+
+  const observer =
+    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize)
+
+  if (observer) {
+    observer.observe(canvas)
+  } else {
+    window.addEventListener('resize', resize)
+  }
+
+  return {
+    /* The first call places the flower and opens it; every call after moves
+       it, which is why hovering down the list is one flower travelling and
+       not four of them blinking. */
+    moveTo(next) {
+      targetY = next
+
+      if (y == null) {
+        y = next
+      }
+
+      run()
+    },
+    setColor(next) {
+      if (!next) return
+      colors = { ...colors, bloom: next }
+      if (frame == null) paint(instant ? 4000 : (performance.now() - (start ?? performance.now())) * RATE)
+    },
+    setInstant(next) {
+      instant = Boolean(next)
+    },
+    destroy() {
+      if (frame != null) window.cancelAnimationFrame(frame)
+      frame = null
+      observer?.disconnect()
+      window.removeEventListener('resize', resize)
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+    },
+  }
+}
+
 export function createGarden(canvas, options = {}) {
   const ctx = canvas.getContext('2d')
   const brush = painter(ctx)

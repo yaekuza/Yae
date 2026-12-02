@@ -2368,10 +2368,18 @@ button.contact-figure {
   row-gap: clamp(30px, 6vh, 72px);
 }
 
+/* The left padding is the flower's gutter -- the same column the 01 / 02
+   index numbers used to fill, which is why there was room for it. position
+   is what the canvas and the rows' offsetTop are both measured against. */
 .menu-pages {
   grid-column: 1;
   grid-row: 1;
   align-self: center;
+  position: relative;
+  padding-left: clamp(46px, 5.2vw, 88px);
+}
+
+.menu-pages-list {
   display: grid;
   /* No rules between them and no bullets. The separation is space, which is
      the one thing the about page's lists proved reads as calm here. */
@@ -2401,14 +2409,8 @@ button.contact-figure {
    are those titles, so it is the same role and not a fifth use. 400 and
    optical sizing off, the same as .about-entry-label, or the browser picks a
    display cut at this size and the weight jumps.
-
-   position and z-index: 0 are for the ghost below, which has to sit behind
-   this text and in front of nothing else. A positioned element with a
-   z-index makes its own stacking context, so the -1 underneath cannot
-   escape into the panel. */
+ */
 .menu-page-name {
-  position: relative;
-  z-index: 0;
   display: inline-block;
   font-family: var(--font-serif);
   font-size: clamp(40px, 7.4vw, 104px);
@@ -2419,49 +2421,27 @@ button.contact-figure {
   text-transform: uppercase;
 }
 
-/* The hover: a second copy of the word in the theme colour, sitting exactly
-   behind the first and sliding out from under it. Misregistration -- the
-   thing a two-colour print does when the plates are a hair out of line --
-   which is the same graphic family as the pixel marks and the logo, and is
-   not an underline wipe, which is what every other big-type menu does.
+/* The flower, in the gutter the index numbers vacated. It grows beside the
+   page you are on and travels to whichever you point at, which makes it the
+   hover and the you-are-here mark at once -- one object doing both, in a
+   panel whose whole point is that there is almost nothing in it.
 
-   attr(data-name) rather than a duplicated span, so there is one copy of
-   the word in the DOM and a screen reader is not read it twice. It
-   inherits the uppercase from the rule above.
+   It replaced a misregistered copy of the word on 2026-12-02. That read
+   well enough, but it was a device invented for the menu and used nowhere
+   else on the site; this is the footer garden's own rose, drawn by the same
+   function. See createBloom in src/garden.js.
 
-   transform and opacity only, so it is one composited layer moving a few
-   pixels. The offset is a clamp because at 104px a 6px shift is nothing and
-   at 40px a 13px shift is a mess. */
-.menu-page-name::before {
-  content: attr(data-name);
+   pointer-events: none matters more than it looks -- it sits over the left
+   end of every row, and without it the row under the flower could not be
+   hovered, which is the one row you are most likely to be reaching for. */
+.menu-bloom {
   position: absolute;
   left: 0;
   top: 0;
-  z-index: -1;
-  white-space: nowrap;
-  color: var(--theme-color);
-  opacity: 0;
-  transform: translate3d(0, 0, 0);
-  transition:
-    transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 300ms ease;
-}
-
-/* The page you are on wears the hover at rest, half lit. It is the one mark
-   left now the index numbers have gone, and reusing the hover for it means
-   no new object in a panel whose whole point is that there is almost nothing
-   in it -- "you are here" and "this is what you would be reaching for" are
-   the same gesture at two strengths. aria-current carries it either way, so
-   nothing depends on the colour being seen. */
-.menu-page-link.is-current .menu-page-name::before {
-  opacity: 0.45;
-  transform: translate3d(clamp(4px, 0.5vw, 9px), clamp(3px, 0.42vw, 8px), 0);
-}
-
-.menu-page-link:hover .menu-page-name::before,
-.menu-page-link:focus-visible .menu-page-name::before {
-  opacity: 1;
-  transform: translate3d(clamp(6px, 0.72vw, 14px), clamp(5px, 0.6vw, 12px), 0);
+  bottom: 0;
+  width: clamp(46px, 5.2vw, 88px);
+  display: block;
+  pointer-events: none;
 }
 
 /* A fixed 4:3 frame rather than one that follows whichever photograph is
