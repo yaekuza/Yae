@@ -861,74 +861,70 @@ DOM order; do that again rather than eyeballing it.
 
 ## The nav menu
 
-Rebuilt twice on consecutive days. **2026-12-01**: a centred pill that collapsed to five dots
-and widened on hover to show the word MENU. **2026-12-02**: *"a few werent able to figure it
-out"* — so a square grid button in the top-right corner, opening a drawer over the page. Read
-the diagnosis before changing it again.
+**Rebuilt three times in two days. Read all of this before touching it again.**
 
-### Why the pill failed
+| | what it was | why it went |
+|---|---|---|
+| until 2026-12-01 | a 368px bar centred at the top, always open, reading `>\|<  •••••  MENU` | Yae asked for it collapsed to the dots |
+| 2026-12-01 | a pill that collapsed to five dots and widened on hover | *"a few werent able to figure it out"* |
+| 2026-12-02 (am) | a 3×3 grid button in the corner with a drawer over the top half | *"it looks horrendeus. please dont reuse anything"* |
+| 2026-12-02 (pm) | **a button saying MENU, and a panel covering the whole page** | current |
 
-- **A row of dots is not a menu affordance.** `•••••` reads as an ellipsis, a loading
-  indicator or decoration. The recognised shape is three stacked horizontal lines.
-- **The only thing that said MENU appeared on hover** — so the label was absent exactly when
-  someone was trying to work out what the thing was.
-- **Hover does not exist on touch.** Every phone visitor got five dots and nothing else, ever.
-  This is most likely where the reports came from.
-- **It was centred at the top**, which is where a logo lives. Mark-like glyph in logo position
-  reads as a logo.
-- Yae was offered a permanent `MENU` label beside the icon and **chose icon-only**, on the
-  basis that a 3×3 grid in the top-right corner is conventional enough on its own. If people
-  still miss it, that label is the next thing to try, not a third redesign.
+### What the failures had in common
 
-### How it works now
+Both rejected versions asked you to **decode an icon**, and both only ever **covered part of
+the screen**, so there was never a moment where the menu was plainly the thing you were
+looking at. The dots failed for four reasons stacked up — a row of dots reads as an ellipsis
+or a loading indicator; the only thing that said MENU appeared on hover; hover does not exist
+on touch, so every phone visitor got dots and nothing else; and it sat centred at the top,
+which is where a logo lives. **If this one is ever changed, do not go back to an icon and do
+not go back to partial coverage.**
 
-- **Nine dots in a 3×3 grid**, which is a hamburger built from the same pixel language as the
-  project row marks and the back-to-top chevron, so it costs nothing to read as one. Open, the
-  grid collapses into a downward arrow: a five-dot shaft at x=9 with a four-dot head. **The
-  two bottom corners travel furthest, inward and up**, which is what makes it read as the grid
-  folding rather than as nine dots relocating. Every `is-open` offset is `open minus rest`;
-  move a rest position and both have to be re-derived.
-- **The nav spans the full width and is `pointer-events: none`**, because the drawer spans the
-  full width and only the toggle sits in the corner. The two children turn pointer events back
-  on for themselves, so three quarters of a full-width fixed box is not sitting over the page
-  eating clicks.
-- **The toggle is 44px square** — the floor for a touch target — and above the drawer in
-  z-order so it stays clickable once the drawer is down, while coming *before* it in the DOM
-  so Tab reaches it first.
-- **The drawer animates on `yPercent`, not height.** Animating height would lay the drawer and
-  every link in it out again every frame; translating a box already at full size costs one
-  composite. gsap owns the motion and the row stagger; CSS holds the resting state and a plain
-  transition under `:not(.has-engine)`, so a visit where that chunk never lands still has a
-  working menu.
-- **`gsap.set(drawer, { yPercent: -100, y: 0 })` on engine load is required.** gsap reads
-  transforms off the computed matrix, where `translate3d(0, -100%, 0)` has already resolved to
-  pixels — so it comes back as `y: -540px, yPercent: 0`, and a tween to `yPercent: 0` would
-  land the drawer still off-screen. Same trap the old centred pill had with `xPercent`.
-- **The links re-laid out for the wide band**: four cards across the width, index above and
-  name at the foot of each, two up below 900px. The per-link CSS `transition-delay` stagger is
-  gone — gsap staggers whole rows now, and two staggers on one element only fight.
-- **The page content blurs behind it**, 4px, as it always has. Yae was offered push-and-scale
-  and chose to keep the blur.
-- **`--menu-open` survives as the toggle's tint scalar** (34% at rest, 100% open or reached
-  for). It used to drive the pill's width; the corner button has no width to animate.
-- **`-webkit-backdrop-filter` goes FIRST and the standard property second.** The build
-  collapses the pair and keeps whichever comes last, so the other order shipped only the
-  prefix — and Firefox, which supports the standard property and not the prefix, got no blur
-  at all. Check the built CSS still has both if either line moves.
+### What it is now
 
-### Focus and keyboard
+- **A button that says MENU**, top-right, bordered, mono micro-label, 44px of height. It says
+  CLOSE when the panel is open. Nothing to interpret.
+- **A panel over the whole page**, `position: fixed; inset: 0`, `#050505`.
+- **Set in the site's own language, not a menu's.** Page names in Newsreader at display size —
+  the face the ABOUT / PROJECTS / CONTACT titles already use, and these *are* those titles, so
+  it is the same role and not a fifth use; `font-optical-sizing: none` and weight 400 for the
+  same reason `.about-entry-label` has them. Mono index numbers. One hairline above the foot.
+  Space doing the separating, which is what the about lists proved reads as calm here.
+- **`--theme-color` appears exactly twice**: the current page's index, and on hover. On this
+  site that colour means "this does something", so spending it anywhere else would dilute it.
+- **The current page is marked** with `.is-current` and `aria-current="page"`.
+- **The LED bar is gone.** It was decoration in a narrow column and had no place in a clean
+  full-page panel. Don't re-add it without asking.
 
-- **The toggle is a `<button>` with `aria-expanded` and `aria-controls`.** It was a `<div>`
-  with the click handler on the `<nav>`, so the only navigation on the site could not be
+### Motion
+
+- **`yPercent` on the panel, then the rows stagger in behind it.** Two movements, so it reads
+  as a surface drawn over the site and then filling, not a list flying in from off-screen.
+  Nothing in it lays out while it moves: one composited layer translating, and text fading.
+- **`gsap.set(overlay, { yPercent: -100, y: 0 })` on engine load is required.** gsap reads
+  transforms off the computed matrix, where the resting `translate3d(0, -100%, 0)` has already
+  resolved to pixels — so it comes back as `y: -900px, yPercent: 0`, and a tween to
+  `yPercent: 0` would leave the panel exactly where it was. Both previous versions hit this
+  same trap, with `xPercent` and then with the drawer.
+- **`.has-engine` is on the overlay, not the nav.** Without it the CSS fallback transition and
+  gsap would ease the same property at once.
+- **The page no longer blurs behind it.** It used to be a 4px filter over every `.view-layer` —
+  on home that is the footer canvas and four screenshots, re-rasterized every frame of a 260ms
+  transition, underneath something opaque.
+
+### Focus and keyboard (carried over — these were never the problem)
+
+- The toggle is a real `<button>` with `aria-expanded` and `aria-controls`. It was once a
+  `<div>` with the handler on a `<nav>`, so the only navigation on the site could not be
   tabbed to at all.
-- **Escape closes it and returns focus to the toggle.** Focus leaving the nav closes it too —
-  the keyboard's version of the outside click; `onBlur` is `focusout`, so it checks
-  `relatedTarget` is outside first.
+- Escape closes and returns focus to the button.
 - **The scroll-hide uses `opacity`, never `autoAlpha`.** `autoAlpha` adds `visibility: hidden`
-  and takes the bar out of the tab order, and since the eased scroll routes the arrow keys
-  through its glide, a keyboard user scrolling down would hide the menu with no way back.
-  `MENU_HIDDEN_Y` puts it above the viewport so a cursor cannot reach it either way; focusing
-  it calls the scroll handler's own `setHidden(false)` through `setHiddenRef`.
+  and takes the button out of the tab order — and the eased scroll routes the arrow keys
+  through its glide, so a keyboard user scrolling down would hide it with no way back.
+  `MENU_HIDDEN_Y` puts it above the viewport so a cursor cannot reach it either way.
+- **`-webkit-backdrop-filter` goes FIRST and the standard property second.** The build
+  collapses the pair and keeps whichever comes last; the other order shipped only the prefix,
+  and Firefox got no blur at all.
 
 ## Performance and device tiers
 

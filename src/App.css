@@ -123,8 +123,12 @@
   transition: filter 260ms ease;
 }
 
+/* The page used to blur 4px behind the menu, which was a filter over the
+   whole viewport -- on home that is the footer canvas and four screenshots
+   re-rasterized every frame of a 260ms transition. The panel covers the page
+   completely now, so every one of those pixels was being blurred underneath
+   something opaque. */
 .portfolio-page.menu-is-open .view-layer {
-  filter: blur(4px);
   overscroll-behavior: none;
 }
 
@@ -2235,413 +2239,205 @@ button.contact-figure {
   top: 14px;
 }
 
-/* Registered so --menu-open is a number and not a string. gsap writes it
-   unitless, which is what the color-mix below needs, and a typed property
-   also means a bad value is dropped rather than taking the toggle's
-   background with it. */
-@property --menu-open {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 0;
-}
+/* ---------------------------------------------------------------------------
+   The menu, rebuilt from nothing 2026-12-02. Nothing here is carried over
+   from the corner grid button and its top drawer, or from the centred pill
+   before that -- "it looks horrendeus. please dont reuse anything".
 
-/* Rebuilt 2026-12-02. It was a pill centred at the top that widened on hover
-   to reveal the word MENU, and people could not tell it was a menu -- a row
-   of dots is an ellipsis or a loading indicator, and the one word that said
-   otherwise only appeared on hover, which does not exist on a phone.
+   A button in the top-right that says MENU, and a panel that covers the
+   whole page. The old versions failed in two different ways and the same
+   place: they asked you to decode an icon, and they only ever covered part
+   of the screen, so there was never a moment where the menu was clearly the
+   thing you were looking at.
 
-   It is a square button in the top-right corner now, which is where a menu
-   lives, holding a 3x3 grid of dots, which is what a menu looks like. Open,
-   the grid collapses into a downward arrow and a drawer comes down over the
-   top of the page.
+   The panel is set in the site's own language rather than a menu's: page
+   names in Newsreader at display size, which is the face the ABOUT /
+   PROJECTS / CONTACT titles already use and these are those same titles;
+   mono index numbers; one hairline; space doing the separating, which is
+   what the about page's lists do. --theme-color appears exactly twice, on
+   the current page's index and on hover, because on this site that colour
+   means "this does something".
+   --------------------------------------------------------------------------- */
 
-   The nav spans the full width because the drawer does; it is the toggle
-   that sits in the corner. pointer-events: none so that the three quarters
-   of this box which are empty do not sit over the page swallowing clicks --
-   the two children turn it back on for themselves. */
-.portfolio-menu {
-  --theme-color: #ff4b18;
-  --menu-line: #f2f2f20f;
-  --menu-open: 0;
+.menu-button {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 10;
-  color: #ffffff;
-  font-family: var(--font-mono);
-  pointer-events: none;
-}
-
-.portfolio-menu.theme-ember {
-  --theme-color: #ff4b18;
-}
-
-.portfolio-menu.theme-pink {
-  --theme-color: #df32aa;
-}
-
-.portfolio-menu.theme-violet {
-  --theme-color: #5517ff;
-}
-
-/* 44px square, which is the smallest a touch target should be, and above the
-   drawer in z-order so it stays clickable once the drawer is over the page.
-   --menu-open keeps it fainter at rest than open; it used to drive the old
-   pill's width as well. */
-.menu-toggle {
-  width: 44px;
-  height: 44px;
-  position: absolute;
-  top: 12px;
-  right: clamp(12px, 2.4vw, 30px);
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  border: 0;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  pointer-events: auto;
-  cursor: pointer;
-  user-select: none;
-  background: color-mix(
-    in srgb,
-    var(--menu-line) calc(34% + var(--menu-open) * 66%),
-    transparent
-  );
-  /* -webkit- FIRST and the standard property second, here and everywhere
-     else it appears. The build collapses the pair and keeps whichever comes
-     last, so the other order shipped only the prefix -- and Firefox, which
-     supports the standard property and not the prefix, got no blur at all. */
+  top: clamp(14px, 2vh, 22px);
+  right: clamp(14px, 2.4vw, 30px);
+  z-index: 30;
+  /* 44px of height is the floor for a touch target; the padding gets it
+     there without the word needing to be big. */
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 clamp(14px, 1.3vw, 20px);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(0, 0, 0, 0.5);
   -webkit-backdrop-filter: blur(7px);
   backdrop-filter: blur(7px);
-}
-
-/* Comes down over the page on a transform and not a height: animating height
-   would lay the drawer and every link in it out again on each frame, where
-   translating a box already at its full size costs one composite.
-
-   gsap owns the motion, but this is the resting state, so a visit where that
-   chunk never lands still has a menu that opens -- see the :not(.has-engine)
-   rule below, which gives it a plain CSS transition instead. */
-.menu-drawer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1;
-  min-height: min(52vh, 540px);
-  background: #050505;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-  transform: translate3d(0, -100%, 0);
-  pointer-events: none;
-}
-
-.portfolio-menu.is-open .menu-drawer {
-  pointer-events: auto;
-}
-
-/* The toggle's tint before gsap lands. :hover still matches here even though
-   the nav is pointer-events: none -- hovering a descendant that is
-   pointer-events: auto puts :hover on its ancestors regardless. */
-.portfolio-menu:not(.has-engine):hover,
-.portfolio-menu:not(.has-engine):focus-within,
-.portfolio-menu:not(.has-engine).is-open {
-  --menu-open: 1;
-}
-
-.portfolio-menu:not(.has-engine) .menu-drawer {
-  transition: transform 460ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.portfolio-menu:not(.has-engine).is-open .menu-drawer {
-  transform: translate3d(0, 0, 0);
-}
-
-.menu-drawer-inner {
-  min-height: inherit;
-  /* The top figure clears the toggle: 12px down plus its own 44px, and then
-     air, so the links never run up under it. */
-  padding: clamp(74px, 11vh, 116px) clamp(22px, 4vw, 64px) clamp(24px, 4vh, 44px);
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) min-content;
-  gap: clamp(22px, 4vh, 46px);
-}
-
-/* Four across the width, which is the layout the old 368px column could not
-   have. The page name sits at the foot of each block with its index above
-   it, so the four read as a row of cards rather than as a list that happens
-   to be sideways. */
-.page-list {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-content: end;
-  gap: clamp(8px, 1.1vw, 16px);
-}
-
-.page-link {
-  min-height: clamp(92px, 16vh, 168px);
-  display: grid;
-  grid-template-rows: min-content minmax(0, 1fr);
-  gap: clamp(8px, 1.4vh, 16px);
-  padding: clamp(12px, 1.8vh, 20px) clamp(12px, 1.3vw, 20px);
-  background-color: rgba(255, 255, 255, 0.032);
   color: #ffffff;
-  overflow: hidden;
-  text-transform: uppercase;
-  transition:
-    background-color 180ms ease,
-    color 180ms ease;
-}
-
-.page-link:hover,
-.page-link:focus-visible {
-  background-color: var(--theme-color);
-  color: #000000;
-}
-
-.page-index {
-  color: inherit;
+  cursor: pointer;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  user-select: none;
+  transition:
+    border-color 220ms ease,
+    background-color 220ms ease,
+    color 220ms ease;
 }
 
-/* The name. No per-link transition-delay any anymore -- gsap staggers the
-   whole rows now, and two staggers on one element only fight each other. */
-.page-link span:last-child {
-  align-self: end;
-  font-family: var(--font-sans);
-  font-size: clamp(19px, 2.4vw, 36px);
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: -0.01em;
+.menu-button:hover,
+.menu-button:focus-visible {
+  border-color: var(--theme-color);
+  color: var(--theme-color);
 }
 
-.menu-drawer-foot {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: clamp(16px, 3vw, 44px);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  padding-top: clamp(14px, 2.2vh, 24px);
+/* Open, it is sitting on the panel rather than on the page, so the frosted
+   black box has nothing to frost and would read as a smudge. */
+.menu-button.is-open {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: rgba(255, 255, 255, 0.3);
 }
 
-.menu-icon {
-  width: 21px;
-  height: 21px;
-  position: relative;
+/* The whole page, not part of it. Under the button in z-order and over
+   everything else.
+
+   translate3d(0, -100%, 0) is the resting state in CSS so the panel is off
+   the screen before any script has run; gsap takes it from there, and
+   :not(.has-engine) is not needed because nothing here depends on the panel
+   having moved -- if gsap never lands the panel simply stays closed, and
+   the rule below is what stops that being a silent dead end. */
+.menu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: #050505;
+  transform: translate3d(0, -100%, 0);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.menu-icon span {
-  width: 4px;
-  height: 4px;
-  background: var(--theme-color);
-  position: absolute;
+/* The fallback. gsap writes the transform inline and outranks this, so it
+   only ever applies on a visit where that chunk never arrived -- and then
+   the menu opens without the slide rather than not at all. */
+.menu-overlay:not(.has-engine) {
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.menu-overlay:not(.has-engine).is-open {
   transform: translate3d(0, 0, 0);
-  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
-  backface-visibility: hidden;
 }
 
-/* The grid: three rows of three, on a 8px pitch in a 21px box. */
-.menu-icon span:nth-child(1) {
-  left: 1px;
-  top: 1px;
-}
-
-.menu-icon span:nth-child(2) {
-  left: 9px;
-  top: 1px;
-}
-
-.menu-icon span:nth-child(3) {
-  left: 17px;
-  top: 1px;
-}
-
-.menu-icon span:nth-child(4) {
-  left: 1px;
-  top: 9px;
-}
-
-.menu-icon span:nth-child(5) {
-  left: 9px;
-  top: 9px;
-}
-
-.menu-icon span:nth-child(6) {
-  left: 17px;
-  top: 9px;
-}
-
-.menu-icon span:nth-child(7) {
-  left: 1px;
-  top: 17px;
-}
-
-.menu-icon span:nth-child(8) {
-  left: 9px;
-  top: 17px;
-}
-
-.menu-icon span:nth-child(9) {
-  left: 17px;
-  top: 17px;
-}
-
-/* Open, the grid collapses into a downward arrow: a five-dot shaft down the
-   middle at x=9, and four more making the head.
-
-         .  .  .  .  .  .  .         y=0        .  X  .
-         .  .  .  X  .  .  .         y=4        .  X  .
-         X  .  .  X  .  .  X   ->    y=8        X  X  X
-         .  X  .  X  .  X  .         y=12        X X X
-         .  .  .  X  .  .  .         y=17        .  X  .
-
-   The two bottom corners sweep the furthest, inward and up, to become the
-   shaft and the tip -- which is what makes it read as the grid folding into
-   an arrow rather than as nine dots independently relocating. Every offset
-   below is `open position minus the rest position` above; move one of those
-   and both have to be re-derived. */
-.menu-icon.is-open span:nth-child(1) {
-  transform: translate3d(0, 7px, 0);
-}
-
-.menu-icon.is-open span:nth-child(2) {
-  transform: translate3d(0, -1px, 0);
-}
-
-.menu-icon.is-open span:nth-child(3) {
-  transform: translate3d(0, 7px, 0);
-}
-
-.menu-icon.is-open span:nth-child(4) {
-  transform: translate3d(4px, 3px, 0);
-}
-
-.menu-icon.is-open span:nth-child(5) {
-  transform: translate3d(0, -5px, 0);
-}
-
-.menu-icon.is-open span:nth-child(6) {
-  transform: translate3d(-4px, 3px, 0);
-}
-
-.menu-icon.is-open span:nth-child(7) {
-  transform: translate3d(8px, -9px, 0);
-}
-
-.menu-icon.is-open span:nth-child(8) {
-  transform: translate3d(0, -5px, 0);
-}
-
-.menu-icon.is-open span:nth-child(9) {
-  transform: translate3d(-8px, 0, 0);
-}
-
-/* In the drawer's foot row now, beside the theme swatches, so it is a full
-   width rule across the panel rather than a 28px strip in a narrow column.
-   The background and the --menu-gap border went with the column: there is a
-   solid panel behind it here. */
-.led-bar {
-  height: 28px;
-  min-width: 0;
-  position: relative;
-}
-
-.led-bar::before {
-  content: '';
-  height: 2px;
-  width: calc(100% - 4px);
-  position: absolute;
-  left: 2px;
-  top: 13px;
-  background: color-mix(in srgb, var(--theme-color) 20%, transparent);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--theme-color) 18%, transparent);
-  opacity: 0.45;
-}
-
-.led-bar span {
-  height: 2px;
-  width: 58px;
-  position: absolute;
-  top: 13px;
-  left: 11%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--theme-color) 58%, transparent) 18%,
-    var(--theme-color) 50%,
-    color-mix(in srgb, var(--theme-color) 58%, transparent) 82%,
-    transparent
-  );
-  box-shadow:
-    0 0 7px color-mix(in srgb, var(--theme-color) 56%, transparent),
-    0 0 16px color-mix(in srgb, var(--theme-color) 22%, transparent);
-  opacity: 0.34;
-  transform: translateZ(0);
-  animation: led-glow 4.4s ease-in-out infinite;
-  will-change: opacity;
-}
-
-.led-bar span:nth-child(2) {
-  width: 42px;
-  left: 43%;
-  animation-delay: 850ms;
-}
-
-.led-bar span:nth-child(3) {
-  width: 66px;
-  left: 71%;
-  animation-delay: 1.75s;
-}
-
-.theme-selector {
-  height: 23px;
+.menu-panel {
+  min-height: 100%;
+  padding: clamp(84px, 14vh, 150px) clamp(22px, 5vw, 92px) clamp(28px, 5vh, 60px);
   display: grid;
-  grid-template-columns: repeat(3, 38px);
-  gap: 5px;
+  grid-template-rows: minmax(0, 1fr) min-content;
+  gap: clamp(36px, 7vh, 90px);
 }
 
-.theme-selector button {
+.menu-pages {
+  align-self: center;
+  display: grid;
+  /* No rules between them and no bullets. The separation is space, which is
+     the one thing the about page's lists proved reads as calm here. */
+  gap: clamp(6px, 1.6vh, 18px);
+  list-style: none;
+}
+
+.menu-page {
+  min-width: 0;
+}
+
+.menu-page-link {
+  display: inline-grid;
+  grid-template-columns: clamp(42px, 5vw, 76px) max-content;
+  align-items: baseline;
+  color: rgba(255, 255, 255, 0.78);
+  transition: color 240ms ease;
+}
+
+.menu-page-link:hover,
+.menu-page-link:focus-visible {
+  color: #ffffff;
+}
+
+.menu-page-index {
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 0.78vw, 12px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.34);
+  transition: color 240ms ease;
+}
+
+.menu-page-link:hover .menu-page-index,
+.menu-page-link:focus-visible .menu-page-index,
+.menu-page-link.is-current .menu-page-index {
+  color: var(--theme-color);
+}
+
+/* Newsreader, which is the face the page titles are already set in -- these
+   are those titles, so it is the same role and not a fifth use. 400 and
+   optical sizing off, the same as .about-entry-label, or the browser picks a
+   display cut at this size and the weight jumps. */
+.menu-page-name {
+  font-family: var(--font-serif);
+  font-size: clamp(40px, 7.4vw, 104px);
+  font-weight: 400;
+  font-optical-sizing: none;
+  line-height: 1.04;
+  letter-spacing: 0.004em;
+  text-transform: uppercase;
+}
+
+.menu-foot {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  align-items: center;
+  gap: clamp(14px, 1.8vw, 26px);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: clamp(18px, 2.6vh, 30px);
+}
+
+.menu-foot-label {
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 0.74vw, 11px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.menu-themes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.menu-theme {
+  width: 34px;
+  height: 18px;
   border: 0;
-  border-radius: 0;
+  padding: 0;
   background: var(--swatch-color);
-  position: relative;
+  opacity: 0.4;
+  transition: opacity 200ms ease;
 }
 
-.theme-selector button::after {
-  content: '';
-  width: 4px;
-  height: 4px;
-  background: #000000;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) scale(0);
-  transition: transform 180ms ease;
+.menu-theme:hover,
+.menu-theme:focus-visible {
+  opacity: 0.8;
 }
 
-.theme-selector button.is-active::after {
-  transform: translate(-50%, -50%) scale(1);
-}
-
-@keyframes led-glow {
-  0%,
-  100% {
-    opacity: 0.24;
-  }
-
-  48% {
-    opacity: 0.52;
-  }
-
-  70% {
-    opacity: 0.32;
-  }
+.menu-theme.is-active {
+  opacity: 1;
 }
 
 @keyframes section-rule-in {
@@ -2810,48 +2606,17 @@ button.contact-figure {
    pay for.
 
    What comes off is blur, and only blur, because blur is the one thing here
-   whose cost does not scale with how little of it you can see:
-
-   - The full-page blur while the menu is open is a filter on every .view-layer,
-     so opening the menu re-rasterizes the entire viewport -- on home that
-     includes the footer canvas and four screenshots -- and the 260ms
-     transition does it every frame on the way in and out.
-   - Four backdrop-filters sit on the menu chrome ON TOP of that, each
-     snapshotting and blurring whatever is behind it. Stacked over an
-     already-blurred page, the same pixels get blurred twice.
-
-   --menu-line is #f2f2f20f, about 6% white, so the menu is only legible
-   because the blur separates it from the page. Take the blur away and the
-   background has to do that work instead, which is why this is a near-opaque
-   panel rather than just `backdrop-filter: none`. It reads as a solid menu
-   instead of a frosted one. That is a visible difference, and the right one:
-   a frosted panel that arrives three frames late is worse than a solid panel
-   that does not.
+   whose cost does not scale with how little of it you can see. Most of that
+   is gone with the 2026-12-02 rebuild: the full-page blur behind the menu
+   went when the panel started covering the page outright, and the four
+   backdrop-filters on the menu chrome went with the chrome. One is left, on
+   the MENU button, and it is the only thing here worth turning off.
    --------------------------------------------------------------------------- */
 
-:root[data-motion='calm'] .portfolio-menu {
-  --menu-line: #0b0b0bf2;
-}
-
-:root[data-motion='calm'] .portfolio-page.menu-is-open .view-layer {
-  filter: none;
-}
-
-/* One backdrop-filter left on the menu, on the toggle. The drawer, the page
-   list and the theme strip all sit on a solid panel now and never had any
-   business frosting anything. */
-:root[data-motion='calm'] .menu-toggle {
+:root[data-motion='calm'] .menu-button {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-}
-
-/* Promoted for the length of a menu-open animation and then kept promoted for
-   the life of the page: four icon dots, four link rows and the LED bar, each
-   holding a composited layer for a transition that already promotes itself
-   while it runs. Cheap individually, and exactly the kind of thing worth not
-   doing on a device that has already told us it is behind. */
-:root[data-motion='calm'] .led-bar span {
-  will-change: auto;
+  background: #0b0b0bf2;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2866,8 +2631,7 @@ button.contact-figure {
   }
 
   .hero-name img,
-  .scroll-indicator-mark,
-  .led-bar span {
+  .scroll-indicator-mark {
     animation: none;
   }
 
@@ -2898,29 +2662,6 @@ button.contact-figure {
 }
 
 @media (max-width: 900px) {
-  .menu-drawer {
-    min-height: min(58vh, 520px);
-  }
-
-  .menu-drawer-inner {
-    padding-top: clamp(70px, 10vh, 100px);
-  }
-
-  .page-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  /* The swatches take the row to themselves at this width -- the LED bar is
-     decoration and the only thing in the foot that can be dropped. */
-  .menu-drawer-foot {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: end;
-  }
-
-  .led-bar {
-    display: none;
-  }
-
   .home-work {
     padding: clamp(70px, 12vh, 140px) var(--home-gutter) clamp(80px, 13vh, 150px);
   }
@@ -3170,13 +2911,9 @@ button.contact-figure {
     grid-column: 3;
   }
 
-  /* Two up rather than four: four columns of a phone's width would put
-     PROJECTS on two lines in a 70px box. */
-  .page-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .page-link {
-    min-height: clamp(78px, 13vh, 110px);
+  /* The index column closes up: 76px of empty gutter in front of a 40px
+     word is most of a phone's width spent on nothing. */
+  .menu-page-link {
+    grid-template-columns: 30px max-content;
   }
 }
