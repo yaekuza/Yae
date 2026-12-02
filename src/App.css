@@ -2389,11 +2389,7 @@ button.contact-figure {
 /* The 01 / 02 / 03 / 04 came off on 2026-12-02. They were carrying the
    current-page mark as well as numbering the list, so that job moved to the
    ghost below -- see .menu-page-name::before. */
-/* position for the garden canvas, which is sized against this box and not
-   the list item -- the item spans the whole column, the link is the width of
-   the word, and the word is what the garden has to be laid over. */
 .menu-page-link {
-  position: relative;
   display: inline-block;
   color: rgba(255, 255, 255, 0.78);
   transition: color 240ms ease;
@@ -2404,71 +2400,23 @@ button.contact-figure {
   color: #ffffff;
 }
 
-/* Instrument Serif, and it has to be: the garden draws these words in
-   Instrument Serif and the canvas takes the word over on hover, so in any
-   other face the word would change typeface as you pointed at it.
+/* Newsreader, which is the face the ABOUT / PROJECTS / CONTACT titles are
+   already set in -- these are those titles, so it is the same role and not
+   a fifth use. 400 and optical sizing off, the same as .about-entry-label,
+   or the browser picks a display cut at this size and the weight jumps.
 
-   It was Newsreader, on the reasoning that these are the ABOUT / PROJECTS /
-   CONTACT titles and that is the titles' face. The garden settles the
-   argument the other way -- these are the four words the footer's own
-   renderer is now drawing, so they belong to the roman, which is that
-   canvas's face already. Still four families.
-
-   No font-optical-sizing: that was a Newsreader guard, and Instrument Serif
-   has no optical size axis to pin. */
+   It was briefly Instrument Serif, which was forced by a hover that drew
+   these words on a canvas in the garden's own face. That hover is gone, and
+   so is the reason. */
 .menu-page-name {
   display: inline-block;
-  font-family: var(--font-roman);
+  font-family: var(--font-serif);
   font-size: clamp(40px, 7.4vw, 104px);
   font-weight: 400;
+  font-optical-sizing: none;
   line-height: 1.04;
   letter-spacing: 0.004em;
   text-transform: uppercase;
-}
-
-/* The garden, over the word. Every number here is derived rather than
-   chosen, because the canvas has to put the word in the same place the DOM
-   text was or hovering a row makes it jump.
-
-   garden.js lays out at S = min(H * 0.4, W * 0.86 / unit) with the baseline
-   at H * 0.68. Writing F for the DOM font-size, the row is 1.04F tall
-   (line-height), and the insets are a*F above and b*F below, so
-   H = (1.04 + a + b)F.
-
-     match the size:      0.4H = F            ->  a + b = 1.46
-     match the baseline:  0.68H - a = 0.77F   ->  a = 0.93, b = 0.53
-
-   0.77F is where the DOM baseline sits: half the 0.04em leading plus about
-   0.75em of ascent. As a percentage of the row rather than of F, a is
-   0.93/1.04 = 89% and b is 0.53/1.04 = 51%.
-
-   The sides are generous so that W * 0.86 / unit never comes out below
-   H * 0.4 -- if the width bound instead of the height, each word would be
-   sized by its own length and the four would not match. The extra 30% on
-   the right is also where the vines have to go.
-
-   pointer-events: none because this covers the word, and the word is the
-   link. */
-.menu-page-garden {
-  position: absolute;
-  left: -6%;
-  right: -30%;
-  top: -89%;
-  bottom: -51%;
-  display: block;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 260ms ease;
-}
-
-.menu-page-garden.is-grown {
-  opacity: 1;
-}
-
-/* Hidden only once the canvas is actually drawing the word, never before.
-   If the garden chunk never arrives, the DOM text is still the menu. */
-.menu-page-garden.is-grown + .menu-page-name {
-  visibility: hidden;
 }
 
 /* A fixed 4:3 frame rather than one that follows whichever photograph is
@@ -2491,8 +2439,7 @@ button.contact-figure {
    panel has finished opening.
 
    The scale is tiny on purpose -- it gives the change somewhere to settle
-   into without becoming a second animation to notice, which is the note the
-   open sequence just got. */
+   into without becoming a second animation to notice. */
 .menu-preview-shot {
   position: absolute;
   inset: 0;

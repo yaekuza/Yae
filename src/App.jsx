@@ -307,95 +307,6 @@ const MENU_SCROLL_DELTA = 7
    glitch rather than as making room. */
 const MENU_HIDE_AFTER = 90
 
-/* The garden, grown around one page name. It is createGarden -- the same
-   thing the footer runs on JORGE SIMOES -- pointed at a single word, so the
-   letters really are the footer's letters and the flowers really are its
-   flowers. Nothing here is a second implementation of either.
-
-   Built on the first hover of a row and never before, so four of them are
-   not constructed the moment the menu opens and a row nobody visits costs
-   nothing. Built once and then kept: the garden's own bloom() is one-shot by
-   design, so a row that has been grown stays grown, and the menu fills in as
-   you look around it.
-
-   The canvas only takes over the word once it exists. Until then -- and for
-   the whole visit if that chunk never arrives -- the DOM text is what you
-   see, which matters here more than anywhere: this is the only navigation on
-   the site and it cannot depend on a lazy module to be readable. */
-function MenuPageGarden({ active, color, text }) {
-  const canvasRef = useRef(null)
-  const gardenRef = useRef(null)
-  const [grown, setGrown] = useState(false)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-
-    if (!active || !canvas || gardenRef.current) {
-      return undefined
-    }
-
-    let live = true
-
-    import('./garden').then(({ createGarden }) => {
-      if (!live || gardenRef.current) {
-        return
-      }
-
-      const garden = createGarden(canvas, { text })
-      gardenRef.current = garden
-      setGrown(true)
-
-      // The letters are measured on the canvas, so a late webfont swap needs
-      // the word laid out again.
-      document.fonts.ready.then(() => {
-        if (gardenRef.current === garden) {
-          garden.remeasure()
-        }
-      })
-    })
-
-    return () => {
-      live = false
-    }
-  }, [active, text])
-
-  useEffect(() => {
-    if (!grown) {
-      return undefined
-    }
-
-    const garden = gardenRef.current
-
-    garden?.setColor(color)
-
-    if (active) {
-      garden?.setRunning(true)
-      garden?.bloom()
-    } else {
-      garden?.setRunning(false)
-    }
-
-    return () => garden?.setRunning(false)
-  }, [active, color, grown])
-
-  // Only on unmount. Everywhere else the garden is deliberately kept.
-  useEffect(
-    () => () => {
-      gardenRef.current?.destroy()
-      gardenRef.current = null
-    },
-    [],
-  )
-
-  return (
-    <canvas
-      className={`menu-page-garden ${grown ? 'is-grown' : ''}`}
-      ref={canvasRef}
-      aria-hidden="true"
-    />
-  )
-}
-
 function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange, onThemeSelect }) {
   const [open, setOpen] = useState(false)
   const [hoveredPage, setHoveredPage] = useState(null)
@@ -422,7 +333,6 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
      next opening starts from where you actually are rather than from
      whatever you last happened to pass over. */
   const previewPage = hoveredPage ?? currentView
-  const themeColor = (themes.find((theme) => theme.name === activeThemeName) ?? themes[1]).color
 
   const handleNavigate = useCallback(
     (event, page) => {
@@ -702,15 +612,6 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
                     onFocus={() => setHoveredPage(page)}
                     onPointerEnter={() => setHoveredPage(page)}
                   >
-                    {/* Before the name in the DOM so a plain adjacent
-                        sibling selector can hide it -- no :has() needed for
-                        the one thing on the site that must never fail to
-                        render. */}
-                    <MenuPageGarden
-                      active={page === previewPage}
-                      color={themeColor}
-                      text={page.toUpperCase()}
-                    />
                     <span className="menu-page-name">{page}</span>
                   </a>
                 </li>

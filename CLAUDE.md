@@ -930,38 +930,25 @@ shown at the right side so that the menu isnt too empty"*.
 - **Hidden below 900px.** There is no hover on a touch screen to drive it and no width to give
   it. The images are still fetched, because they are the contact page's.
 
-### The hover: the garden on the letters
+### The hover — and three dead ends, so nobody tries them again
 
-*"the garden is very glitchy please somewhat make use of it and when user hovers on page the
-letters get wrapped around the flowers"* (2026-12-02). Third hover in a day: a misregistered
-copy of the word, then a separate `createBloom` rose in the gutter — **which is the one he
-called glitchy, and it is gone from `garden.js` entirely.** Don't write another flower; there
-is one, and it is `createGarden`.
+The page names brighten on hover and the photograph on the right changes. **That is all, and
+it is deliberate.** Three richer hovers were built and all three came out on 2026-12-02:
 
-- **It is `createGarden`, the same call the footer runs on JORGE SIMOES**, pointed at a single
-  word. The letters really are the footer's letters and the flowers really are its flowers;
-  nothing is a second implementation of either.
-- **Built on a row's first hover and never before.** Four gardens constructed the moment the
-  menu opens would hitch, and a row nobody visits costs nothing.
-- **Built once and then kept.** `bloom()` is one-shot by design, so a grown row stays grown
-  and the menu fills in as you look around it. `setRunning(false)` on un-hover freezes the
-  last frame rather than clearing it, which is what makes that work.
-- **The DOM text is the fallback and must stay that way.** The canvas only takes the word over
-  once `.is-grown` lands — if the garden chunk never arrives, the menu is plain text. This is
-  the only navigation on the site and it cannot depend on a lazy module to be readable. The
-  canvas sits *before* the name in the DOM so a plain adjacent-sibling selector can hide it,
-  rather than `:has()`.
-- **The names are Instrument Serif now, and that is forced, not a preference.** The garden
-  draws in Instrument Serif; in any other face the word would change typeface as you pointed
-  at it. They were Newsreader. Still four families — the roman is the footer canvas's face and
-  this is that canvas's renderer.
-- **Every inset on `.menu-page-garden` is derived, and the derivation is in the CSS.**
-  `garden.js` lays out at `S = min(H * 0.4, W * 0.86 / unit)` with the baseline at `H * 0.68`.
-  Solving for "same size and same baseline as the DOM text" gives the top and bottom insets;
-  the sides are deliberately generous so the height binds and all four words come out the same
-  size, rather than each being sized by its own length. **Change the font-size, the
-  line-height, or anything in `layout()`, and these have to be solved again.**
-- **`pointer-events: none` on the canvas.** It covers the word, and the word is the link.
+1. **A misregistered copy of the name in the theme colour**, offset out from behind it. Read
+   well, but it was a device invented for the menu and used nowhere else on the site.
+   Replaced on request.
+2. **`createBloom`** — a single garden rose in the gutter, travelling between rows. *"the
+   garden is very glitchy."* It was a second flower renderer written for the menu, and it is
+   deleted from `garden.js`; **do not write a third.**
+3. **`createGarden` grown around each page's own letters**, the footer's effect per row.
+   Faithful to the site and technically sound — the canvas insets were solved from the
+   garden's own layout maths — and Yae's verdict was *"remove it, it was a bad idea."*
+
+So the preview image carries the hover. **If a fourth is ever proposed, it has to beat an
+image swap that is already doing the job**, and the three above are what has already been
+tried. The names went back to Newsreader with (3); Instrument Serif was only ever forced by
+the canvas drawing them.
 
 ### Focus and keyboard (carried over — these were never the problem)
 

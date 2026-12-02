@@ -11,9 +11,7 @@
      sans   body text everywhere, the about name at 700, and the whole of the
             contact page below its title -- statement, address and links
      mono   micro-labels, and the home hero name at 700
-     roman  sharp display serif: the home statement, the footer canvas, and
-            the menu's page names -- which the footer canvas's own renderer
-            draws on hover, so they are the same role and not a new one
+     roman  sharp display serif: the home statement and the footer canvas
      serif  soft display serif: the ABOUT/PROJECTS/CONTACT titles, and
             nothing else
 
