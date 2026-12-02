@@ -706,11 +706,19 @@ before changing anything here.**
 
 Two separate things, tuned against each other:
 
-- **The silhouette** is a superellipse, `|x|⁴ + |y|⁴ = 1`, sampled at 72 points into a
-  `clip-path: polygon()`. **Not a `border-radius`** — a radius rounds the corners and leaves
-  the edges dead straight, which reads as a card. At n = 4 the edges are convex the whole way
-  and the corners pull in, which is the outline a tube actually presents. n = 3 is a lozenge,
-  n = 6 is a rounded rectangle again; all three were rendered before picking.
+- **The silhouette** is a bowed rectangle in a `clip-path: polygon()` of 88 points. **Not a
+  `border-radius`** — a radius rounds the corners and leaves the edges dead straight, which
+  reads as a card. Three numbers, and the first two are the bend rather than the rounding:
+  the corners sit **2% in from the left and right and 4.5% in from the top and bottom** while
+  the middle of each edge reaches the box exactly — that gap is what curves the edges — and
+  the corner arc is **1.2% of the width**, which is barely round.
+  **It was a superellipse (`|x|⁴ + |y|⁴ = 1`) until Yae asked for a lower radius**, and that
+  is why it is not one any more: in a superellipse the corner roundness and the edge bow are
+  the same number, so flattening the corner flattens the bend with it. Here they are separate
+  and either can move alone.
+  **Seven of the 88 points go to each corner arc**, which is not excess — sampled evenly by
+  arc length a 1.2% corner gets less than one vertex and comes out chamfered instead of round.
+  That bug was caught by rendering a 2x close-up of the corner, not by reading the numbers.
 - **The content's bulge is baked into the asset** by `scripts/bake-tv.sh` — ImageMagick
   `-distort Barrel "0 0 0.18 0.82"`. **CSS genuinely cannot do this part.** The only
   declarative route is an SVG `feDisplacementMap` fed by an `feImage` gradient, which is

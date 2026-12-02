@@ -641,89 +641,119 @@
      the whole reason a dark screenshot reads as a lit tube instead of as a
      hole cut in the page -- see the img rule below. */
   background: #0c2027;
-  /* The silhouette: a superellipse at n = 4, |x|^4 + |y|^4 = 1, sampled at
-     72 points. Not a border-radius. A radius rounds the corners and leaves
-     the edges dead straight, which reads as a card; at n = 4 the edges are
-     convex all the way along and the corners pull in, which is the outline
-     a tube actually presents. n = 3 is a lozenge and n = 6 is a rounded
-     rectangle again -- 4 was picked by rendering all three.
-     The content's own bulge is baked into the asset; see scripts/bake-tv.sh.
-     The two are independent -- this just cuts a tube-shaped hole out of the
-     warped rectangle -- but they were tuned against each other, so changing
-     one means looking at the other. */
+  /* The silhouette. Not a border-radius: a radius rounds the corners and
+     leaves the edges dead straight, which reads as a card. Here the four
+     edges are convex and meet at a corner that is only just rounded.
+
+     Three numbers, and the first two are the bend, not the rounding:
+       --- the corners sit 2% in from the left and right of the box and 4.5%
+           in from the top and bottom, while the middle of each edge reaches
+           the box exactly. That gap is what curves the edges.
+       --- the corner arc itself is 1.2% of the width ("really put the corner
+           radius really low so its barely round"). It was a superellipse at
+           n = 4 until 2026-12-02, which gave a much rounder corner and could
+           not be flattened without flattening the edges with it -- in a
+           superellipse the two are the same number. They are separate here.
+
+     84 points, with seven of them spent on each corner arc. That is not
+     excess: sampled by arc length a 1.2% corner gets less than one vertex
+     and comes out chamfered rather than round. Generated, not hand-written;
+     the generator is in the commit for 75a54de and the shape was picked by
+     rendering it.
+
+     The content's own bulge is baked into the asset -- scripts/bake-tv.sh.
+     The two are independent, this just cuts a tube-shaped hole out of a
+     warped rectangle, but they were tuned together: change one, look at the
+     other. */
   clip-path: polygon(
-    100.00% 50.00%,
-    99.90% 64.76%,
-    99.62% 70.84%,
-    99.14% 75.44%,
-    98.47% 79.24%,
-    97.60% 82.50%,
-    96.53% 85.36%,
-    95.25% 87.87%,
-    93.76% 90.09%,
-    92.04% 92.04%,
-    90.09% 93.76%,
-    87.87% 95.25%,
-    85.36% 96.53%,
-    82.50% 97.60%,
-    79.24% 98.47%,
-    75.44% 99.14%,
-    70.84% 99.62%,
-    64.76% 99.90%,
-    50.00% 100.00%,
-    35.24% 99.90%,
-    29.16% 99.62%,
-    24.56% 99.14%,
-    20.76% 98.47%,
-    17.50% 97.60%,
-    14.64% 96.53%,
-    12.13% 95.25%,
-    9.91% 93.76%,
-    7.96% 92.04%,
-    6.24% 90.09%,
-    4.75% 87.87%,
-    3.47% 85.36%,
-    2.40% 82.50%,
-    1.53% 79.24%,
-    0.86% 75.44%,
-    0.38% 70.84%,
-    0.10% 64.76%,
-    0.00% 50.00%,
-    0.10% 35.24%,
-    0.38% 29.16%,
-    0.86% 24.56%,
-    1.53% 20.76%,
-    2.40% 17.50%,
-    3.47% 14.64%,
-    4.75% 12.13%,
-    6.24% 9.91%,
-    7.96% 7.96%,
-    9.91% 6.24%,
-    12.13% 4.75%,
-    14.64% 3.47%,
-    17.50% 2.40%,
-    20.76% 1.53%,
-    24.56% 0.86%,
-    29.16% 0.38%,
-    35.24% 0.10%,
-    50.00% 0.00%,
-    64.76% 0.10%,
-    70.84% 0.38%,
-    75.44% 0.86%,
-    79.24% 1.53%,
-    82.50% 2.40%,
-    85.36% 3.47%,
-    87.87% 4.75%,
-    90.09% 6.24%,
-    92.04% 7.96%,
-    93.76% 9.91%,
-    95.25% 12.13%,
-    96.53% 14.64%,
-    97.60% 17.50%,
-    98.47% 20.76%,
-    99.14% 24.56%,
-    99.62% 29.16%,
-    99.90% 35.24%
+    2.86% 3.94%,
+    8.06% 3.12%,
+    13.26% 2.38%,
+    18.46% 1.75%,
+    23.66% 1.22%,
+    28.86% 0.78%,
+    34.06% 0.44%,
+    39.26% 0.19%,
+    44.46% 0.05%,
+    50.34% 0.00%,
+    55.54% 0.05%,
+    60.74% 0.19%,
+    65.94% 0.44%,
+    71.14% 0.78%,
+    76.34% 1.22%,
+    81.54% 1.75%,
+    86.74% 2.38%,
+    91.94% 3.12%,
+    97.14% 3.94%,
+    97.46% 4.07%,
+    97.76% 4.33%,
+    98.04% 4.71%,
+    98.26% 5.19%,
+    98.42% 5.72%,
+    98.50% 6.28%,
+    98.50% 6.28%,
+    98.96% 13.51%,
+    99.33% 20.74%,
+    99.62% 27.96%,
+    99.83% 35.19%,
+    99.96% 42.42%,
+    100.00% 50.35%,
+    99.96% 57.58%,
+    99.83% 64.81%,
+    99.62% 72.04%,
+    99.33% 79.26%,
+    98.96% 86.49%,
+    98.50% 93.72%,
+    98.42% 94.28%,
+    98.26% 94.81%,
+    98.04% 95.29%,
+    97.76% 95.67%,
+    97.46% 95.93%,
+    97.14% 96.06%,
+    97.14% 96.06%,
+    91.94% 96.88%,
+    86.74% 97.62%,
+    81.54% 98.25%,
+    76.34% 98.78%,
+    71.14% 99.22%,
+    65.94% 99.56%,
+    60.74% 99.81%,
+    55.54% 99.95%,
+    50.34% 100.00%,
+    44.46% 99.95%,
+    39.26% 99.81%,
+    34.06% 99.56%,
+    28.86% 99.22%,
+    23.66% 98.78%,
+    18.46% 98.25%,
+    13.26% 97.62%,
+    8.06% 96.88%,
+    2.86% 96.06%,
+    2.54% 95.93%,
+    2.24% 95.67%,
+    1.96% 95.29%,
+    1.74% 94.81%,
+    1.58% 94.28%,
+    1.50% 93.72%,
+    1.50% 93.72%,
+    1.04% 86.49%,
+    0.67% 79.26%,
+    0.38% 72.04%,
+    0.17% 64.81%,
+    0.04% 57.58%,
+    0.00% 50.35%,
+    0.04% 42.42%,
+    0.17% 35.19%,
+    0.38% 27.96%,
+    0.67% 20.74%,
+    1.04% 13.51%,
+    1.50% 6.28%,
+    1.58% 5.72%,
+    1.74% 5.19%,
+    1.96% 4.71%,
+    2.24% 4.33%,
+    2.54% 4.07%,
+    2.86% 3.94%
   );
 }
 
