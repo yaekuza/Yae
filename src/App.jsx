@@ -870,55 +870,48 @@ const HomeStatement = memo(function HomeStatement({ lines }) {
   )
 })
 
-/* The screen (2026-12-02). The reference is the showreel panel on
-   propagande.studio: an old monitor standing in the dark, scanlined and
-   grainy, with player chrome printed on the glass.
+/* The screen (2026-12-02). Reference: the showreel panel on
+   propagande.studio, which Yae sent -- an old monitor standing in the dark,
+   scanlined and grainy, with player chrome printed on the glass.
 
-   Theirs is not CSS. The stylesheet list gives it away -- ThreeScene.css, and
-   inside it a single `canvas { width: 100vw; height: 100svh; position: fixed }`
-   -- so the whole page, screen included, is one three.js surface and the
-   curvature, the bloom and the aberration are a fragment shader. That is a
-   trade this site cannot make: three is around 150kB gzipped, which is larger
-   than everything here put together, for decoration on two views of a site.
+   Theirs is not CSS. Their stylesheet list has a ThreeScene.css in it and the
+   whole file is one rule: `canvas { width: 100vw; height: 100svh; position:
+   fixed }`. The page is a single three.js surface, so the curvature, the
+   bloom and the aberration are a fragment shader. three is about 150kB
+   gzipped against a bundle that is 81kB in total, so this is the same look
+   assembled out of CSS -- which gets all of it except the one thing CSS
+   cannot do, bend a bitmap. See App.css for what stands in for the bulge.
 
-   So this is the same look assembled out of CSS, and it gets all of it except
-   the one thing CSS genuinely cannot do: bend a bitmap. There is no barrel
-   distortion without an SVG displacement filter, and that filter would re-run
-   on every frame of the video this box is being built for -- the single most
-   expensive thing on the site, to round off four corners. What stands in for
-   the bulge is geometry and light: an elliptical border-radius pulls the
-   corners the way a tube does, and the vignette is heaviest exactly where the
-   glass would be turning away from you.
+   These four screenshots and nowhere else. It was on the project detail view
+   as well for a few hours on 2026-12-02, which was a misreading of "utilize
+   its style for the projects" -- that meant the projects shown here, not the
+   page of the same name. `f857427` has it if it is ever wanted back; don't
+   put it there again without being asked.
 
-   Four layers over the picture, in paint order, each one belonging to a
-   different physical thing: the phosphor (scanlines and the grille), the
-   glass (scrims, vignette, glare, a bloom in the theme colour), the chrome,
-   and the grain -- which goes on top of all of it, including the chrome,
-   because the grain belongs to the camera rather than to the screen.
-
-   One component for both places it appears, rather than two that drift:
-   the project detail, where it spans the page, and `compact` for the four in
-   home's work index. The differences are CSS and one of them is in here --
-   compact passes no `name` and no `stack`, because both are set in type a few
-   inches away, where the detail view's copy is an ident seen at a distance.
-
-   Built for a video it does not have yet. The swap is inside this component
-   and nowhere else: <img> becomes <video muted loop playsInline>, STILL
-   becomes REEL, and the --:-- in the corner starts telling the truth. */
-function Screen({ alt = '', compact = false, image, loading, name, stack }) {
+   Built for a video it does not have yet: "later ill provide you a video
+   basically showcase of the project me clickig through things etc". The swap
+   is inside this component and nowhere else -- <img> becomes
+   <video muted loop playsInline>, STILL becomes REEL, and the --:-- in the
+   corner starts telling the truth. .crt-media video is already in the
+   stylesheet beside .crt-media img so that swap stays in one file. */
+function Screen({ image }) {
   return (
-    <figure className={compact ? 'crt crt-compact' : 'crt'}>
+    <figure className="crt">
       <div className="crt-screen">
         <div className="crt-media">
-          <img src={image} alt={alt} loading={loading} decoding="async" />
+          {/* alt="" on purpose: the title, the summary and the stack are all
+              set in type beside it, so describing the picture would have a
+              screen reader read the entry twice over. */}
+          <img src={image} alt="" loading="lazy" decoding="async" />
         </div>
 
         <div className="crt-roll" aria-hidden="true" />
 
+        {/* --:-- is not a placeholder for a real timecode -- it is what a
+            player shows with nothing loaded, which is true until the video
+            arrives. */}
         <div className="crt-chrome" aria-hidden="true">
           <span className="crt-status">STILL</span>
-          {name ? <span className="crt-name">{name}</span> : null}
-          {stack ? <span className="crt-stack">{stack}</span> : null}
           <span className="crt-time">--:--</span>
         </div>
       </div>
@@ -963,10 +956,7 @@ const HomeWorkIndex = memo(function HomeWorkIndex({ onNavigate }) {
             </div>
           </div>
 
-          {/* alt="" on purpose: the title, the summary and the stack are all
-              set in type beside it, so describing the picture would have a
-              screen reader read the entry twice. */}
-          <Screen compact image={entry.image} loading="lazy" />
+          <Screen image={entry.image} />
         </article>
       ))}
     </div>
@@ -1825,15 +1815,6 @@ function ProjectDetail({ project, onBack }) {
         </a>
       </header>
 
-      {project.image ? (
-        <Screen
-          alt={`${project.title} interface`}
-          image={project.image}
-          name={project.title}
-          stack={project.language}
-        />
-      ) : null}
-
       <div className="project-detail-body">
         <div className="project-detail-text">
           <section className="project-detail-block">
@@ -1848,6 +1829,12 @@ function ProjectDetail({ project, onBack }) {
         </div>
 
         <div className="project-detail-side">
+          {project.image ? (
+            <figure className="project-detail-shot">
+              <img src={project.image} alt={`${project.title} interface`} />
+            </figure>
+          ) : null}
+
           <div className="project-detail-meta">
             {project.meta.map(([label, value]) => (
               <div key={label}>

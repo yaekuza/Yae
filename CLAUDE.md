@@ -695,24 +695,25 @@ Built 2026-12-02 from a reference Yae sent — the showreel panel on
 and grainy, with player chrome printed on the glass. `Screen` in `src/App.jsx`, `.crt-*` in
 `src/App.css`.
 
-**It is in two places and it is one component.** The project detail, where it spans the page,
-and `compact` for the four in home's work index — *"where is the home screen tv adition?"*,
-asked after the first pass put it only on the detail view. Two components here would drift
-within a week; the differences are CSS plus one line of JSX.
+**It is home's four work screenshots and nowhere else.** The first pass also put it on the
+project detail view, reading *"utilize its style for the projects"* as the page of that name.
+It meant the projects shown on home. Reverted the same day; `f857427` has the detail-view
+version — which was full-bleed, 16/9, with the title and stack in the chrome and a CRT
+switch-on — **if it is ever asked for. Don't put it back there unprompted.**
 
 **Their version is a shader, and that route was refused.** Their stylesheet list contains
-`ThreeScene.<hash>.css`, and the whole of it is one rule: `canvas { width: 100vw; height: 100svh;
-position: fixed }`. The entire page is a three.js surface, so the curvature, the bloom and the
-chromatic aberration are fragment-shader maths. three is around 150kB gzipped against a bundle
-that is 81kB in total. Nobody should propose adding it for this.
+`ThreeScene.<hash>.css`, and the whole file is one rule: `canvas { width: 100vw; height:
+100svh; position: fixed }`. The entire page is a three.js surface, so the curvature, the bloom
+and the chromatic aberration are fragment-shader maths. three is around 150kB gzipped against
+a bundle that is 81kB in total. Nobody should propose adding it for this.
 
 **What CSS gets, and the one thing it does not.** Everything except bending the bitmap. There
 is no barrel distortion without an SVG displacement filter, and that filter would re-run on
 every frame of the video this box exists for — the most expensive thing on the site, to round
 off four corners. Standing in for the bulge: an elliptical `border-radius`
-(`15px / calc(15px * 1.75)`, so the corner is the shape a tube makes rather than the shape a
-card makes) and a vignette that is heaviest in the corners, where curved glass would be turning
-away from you.
+(`11px / calc(11px * 1.75)`, so the corner is the shape a tube makes rather than the shape a
+card makes) and a vignette heaviest in the corners, where curved glass would be turning away
+from you.
 
 **Four layers over the picture, in paint order, each belonging to a different physical thing.**
 Get this order wrong and it stops reading as a screen:
@@ -722,73 +723,56 @@ Get this order wrong and it stops reading as a screen:
 | phosphor | 1px/3px scanlines, plus an RGB grille at 5% | `.crt-media::after` |
 | roll | the slow band a camera picks up off an unsynced tube | `.crt-roll`, `z-index: 0` |
 | glass | two chrome scrims, the theme bloom, an off-axis glare, the vignette | `.crt-screen::before`, `z-index: 1` |
-| chrome | `STILL` / title / stack / `--:--`, mono 10px | `.crt-chrome`, `z-index: 2` |
+| chrome | `STILL` and `--:--`, mono 9px | `.crt-chrome`, `z-index: 2` |
 | grain | over everything, **including the chrome** | `.crt-screen::after`, `z-index: 3` |
 
-The grain is last because grain belongs to the camera, not to the screen. The roll is first
-because it is light coming off the phosphor, so the vignette and glare are in front of it —
+The grain is last because grain belongs to the camera, not to the screen. The roll is level
+with the picture because it is light coming off the phosphor, so the glass is in front of it —
 which also stops it brightening the corners, where it reads as a bug rather than as a tube.
 
+**Two rules this page already had, which survived the rebuild.** *Grey at rest, colour when
+you reach for it* — four screenshots in colour turn the page into a swatch, and it reads
+better on a screen than it did on a photograph, because a grey screen is a set that is off.
+And the hover keys off `.home-work-item`, not off the screen, so pointing at the **writing**
+warms the picture, which is what the rule it replaced did.
+
+**Nothing moves until hover, and that is not taste.** Four grain layers stepping six times a
+second, each carrying a blend mode, is four composited layers of work for three screens nobody
+is looking at. At rest the grain holds a frame — the texture was the point, not the stepping —
+and the roll is parked where it stands, so it does not jump back to the top the moment you
+point at it. One screen runs at a time.
+
+**The two hover rules are gated on `[data-motion='full']` going in**, not left for the `calm`
+block to switch off. A hover rule reaches 0-4-1 and would outrank
+`:root[data-motion='calm'] .crt-screen::after` at 0-3-1, so an override after the fact loses.
+Gating on the way in means **`calm` and `still` need no screen rules at all** — the selector
+never matches and the resting state is already motionless. If you add another hover rule here,
+work out which way that specificity comparison goes before trusting a tier block to undo it.
+
 **The grain is a 160px `feTurbulence` data URI, not a canvas.** The browser rasterizes the tile
-once and tiles it; a canvas would be a surface to allocate and repaint per page, which is
-exactly [what made the about page lag](#the-bugs-that-were-actually-causing-the-lag). It moves
-on `steps(1, end)` — six jumps a second, not sixty — because film grain is discontinuous and
-grain that slides reads as a texture sliding. The layer is 172% of the box (`inset: -36%`) so
-the largest jump cannot expose an edge, and it moves by `transform`, so the jumps are composites
-and not repaints.
+once and tiles it; four canvases would be four surfaces to allocate and repaint, which is
+exactly [what made the about page lag](#the-bugs-that-were-actually-causing-the-lag). The layer
+is 172% of the box (`inset: -36%`) so the largest jump cannot expose an edge, and it moves by
+`transform`, so the jumps are composites and not repaints.
 
 **`--theme-color` drives the bloom, the status dot and the outer glow.** That is the part that
-makes this ours rather than a copy of a studio's homepage: the screen answers to the same swatch
-the rest of the site does.
+makes this ours rather than a copy of a studio's homepage: the screens answer to the same
+swatch the rest of the site does.
 
-**It is built for a video it does not have.** Yae is providing a screen recording of each project
-being used. The swap is inside `Screen` and nowhere else: `<img>` becomes
+**`16/9`, not the 2.01 the four screenshots actually are.** They lose about 6% a side to
+`object-fit`, which on a browser screenshot is window chrome, and 16:9 is what the recording
+will be.
+
+**It is built for a video it does not have.** Yae is providing a screen recording of each
+project being used. The swap is inside `Screen` and nowhere else: `<img>` becomes
 `<video muted loop playsInline>`, `STILL` becomes `REEL`, and the `--:--` starts telling the
-truth. `.crt-media video` is already in the stylesheet beside `.crt-media img` so that swap does
-not need a trip back to the CSS.
+truth — it is not a placeholder for a real timecode, it is what a player shows with nothing
+loaded. `.crt-media video` is already in the stylesheet beside `.crt-media img` so that swap
+does not need a trip back to the CSS.
 
-**Why it moved out of the right column.** It was `.project-detail-shot`: a bordered `img` at
-1919/949 sitting above the spec grid, about 660px wide on a laptop. Right for a still of a
-landing page, wrong for a recording of someone clicking through an app, which at 660px is a
-video of text nobody can read. It now spans the body — roughly twice the width — which is also
-the reference's composition: the screen is the page and the writing surrounds it. The prose
-column took the slack (`1fr/1.15fr` → `1.3fr/1fr`) and the spec grid has the right column to
-itself. `16/9`, not the 2.01 the four screenshots actually are; they lose about 6% a side to
-`object-fit`, which on a browser screenshot is window chrome.
-
-### `.crt-compact`, the four on home
-
-Three differences from the full-size one, and all three fall out of the same two facts: it is
-about half the width, and there are four of them on one page.
-
-- **No title and no stack in the chrome** — just `STILL` and `--:--`. Both are set in type
-  inches away. On the detail view the centred title is an ident read at a distance; here it
-  would be the same word twice at nearly the same size.
-- **Grey at rest, colour when you reach for it.** This page already did that — four
-  screenshots in colour turn it into a swatch — and it reads better on a screen than it did on
-  a photograph, because a grey screen is a set that is off. The hover keys off
-  `.home-work-item`, not off the screen, so pointing at the *writing* warms the picture, which
-  is what the rule it replaced did.
-- **Nothing moves until hover, and this one is not taste.** Four grain layers stepping six
-  times a second, each carrying a blend mode, is four composited layers of work for three
-  screens nobody is looking at. At rest the grain holds a frame and the roll is parked where
-  it stands. One screen runs at a time: the one under the cursor.
-- **The hover rules are gated on `[data-motion='full']` going in**, not left for the `calm`
-  block to switch off. A hover rule reaches 0-4-1 and would outrank
-  `:root[data-motion='calm'] .crt-screen::after` at 0-3-1, so an override after the fact
-  loses. If you add another hover rule to a screen, check which way that comparison goes.
-- **`.crt-compact` must stay after `.crt` in the stylesheet.** Both land on the same element
-  and both set `--crt-radius` at the same specificity, so source order is the only thing
-  deciding it. It lives directly under the base block for that reason, two hundred lines from
-  the home rules it works with — a variant parked next to the thing it varies gets edited with
-  it.
-
-**Two things in here repeat something already on the page**, and both were kept deliberately —
-raise them before changing them. The centred title is the second copy of the `<h2>` 40px above
-it; it is there as a device ident, the way a broadcast burns a channel name into the corner, and
-it is hidden below 420px where crowding would actually cost something. `--:--` is not a
-placeholder for a real timecode — it is what a player shows with nothing loaded, which is true
-right now and stops being true when the video lands.
+**Known and not fixed:** the hover scales the picture 1.025 with no `prefers-reduced-motion`
+override. That predates the screen — it was on `.home-work-shot img` — and was left alone
+rather than quietly changed during a revert. Worth raising.
 
 ## Lessons from the about gallery, which no longer exists
 
@@ -1115,11 +1099,11 @@ that arrives after the first frame shows up as the page changing its mind.
 - **`calm` clears the permanent `will-change` promotions** on the four menu icon dots, the
   four link rows, the LED bar and the hero mark. A running animation promotes itself and lets
   go afterwards.
-- **`calm` freezes the screens but keeps their texture.** The grain layer stays exactly where
-  it is — a still frame of noise is still grain, and the picture under it looks washed without
-  it — it just stops stepping. The roll leaves the DOM and the tube does not warm up (no
-  `crt-power`). `still` does the same through the `prefers-reduced-motion` block. The four on
-  home are already frozen at rest at every tier; what `calm` takes off them is the hover.
+- **`calm` and `still` need no rules for home's screens, and that is by design.** They are
+  motionless at rest at every tier — a still frame of grain, a parked roll — and the only two
+  rules that start anything are gated on `[data-motion='full']`. So the tiers take the hover
+  off by never matching. See [the screen](#the-screen) for why the gate is on the way in
+  rather than on the way out.
 - **`calm` stops the about gallery drifting and leaning.** The photographs still reveal — the
   observer does not need gsap — they just do not move. The garden drops to `dpr: 1` and stops
   tracking the cursor.
