@@ -600,87 +600,59 @@
   outline-offset: 4px;
 }
 
-/* ---------------------------------------------------------------------------
-   The screen (2026-12-02). See the Screen component in App.jsx for the
-   reference, and for why none of this is WebGL.
+/* The screenshots as a screen, 2026-12-02. Reference: the showreel panel on
+   propagande.studio, which Yae sent. "its supposed to be like a old tv
+   screen. and no extra effect on top. just a light vhs effect".
 
-   What CSS cannot do is bend a bitmap -- there is no barrel distortion
-   without an SVG displacement filter, and that filter would re-run on every
-   frame of the video these are being built for, which would be the most
-   expensive thing on the site, to round off four corners. Two things stand
-   in for the bulge: an elliptical border-radius, whose long axis runs down
-   the short edge, because that is the corner a tube makes rather than the
-   corner a card makes; and a vignette heaviest in the corners, where glass
-   that curved would be turning away from you.
+   The version before this one was four layers too many -- scrims top and
+   bottom, an off-axis glare, a theme-coloured bloom, a rolling band and a
+   line of player chrome, all over a picture the page had already greyed to
+   72%. Stacked up that is a dark smudge with text on it, and the reference
+   has none of it: a clear picture, scanlines, grain, and the corners of a
+   tube. Three things. If a fifth layer ever looks like a good idea here, it
+   is the same mistake again.
 
-   Four layers over the picture, in paint order, each belonging to a
-   different physical thing. Get the order wrong and it stops reading as a
-   screen:
+   What makes it a television is the corner, not the overlay. Two radii, the
+   vertical half again the horizontal: a single radius reads as a card, and
+   a tube's corner does not. The vertical being the larger one pulls the left
+   and right edges in as they approach it, which is the closest CSS gets to
+   the side of the glass bowing -- there is no barrel distortion without an
+   SVG displacement filter, and that filter would re-run on every frame of
+   the video this is being built for.
 
-     .crt-media::after    the phosphor -- scanlines across, RGB grille down
-     .crt-roll     z 0    the band a camera picks up off an unsynced tube
-     .crt-screen::before  the glass -- scrims, bloom, glare, vignette
-     .crt-chrome   z 2    STILL and the timecode
-     .crt-screen::after   the grain, over all of it including the chrome
+   16/9 and not 4:3, which is the one place this knowingly leaves the old
+   set behind. These are screenshots of browser windows; squaring them off
+   would crop a third of the interface out, and the recording that replaces
+   them will be widescreen anyway.
 
-   The roll is level with the picture because it is light coming off the
-   phosphor, so the glass sits in front of it -- which also stops it
-   brightening the corners, where it would read as a bug rather than a tube.
-   The grain is last because grain belongs to the camera, not the screen.
-
-   Two things this page already did, which survived the rebuild. Grey at
-   rest, colour when you reach for it: four screenshots in colour turn the
-   page into a swatch, and a grey screen reads as a set that is off, which
-   the plain photograph never did. And the hover keys off .home-work-item
-   rather than off the screen, so pointing at the writing warms the picture.
-
-   Nothing moves until hover, and that is not taste. Four grain layers
-   stepping six times a second, each carrying a blend mode, is four
-   composited layers of work for three screens nobody is looking at. At rest
-   the grain holds a frame -- the texture was the point, not the stepping --
-   and the roll is parked where it stands, so it does not jump back to the
-   top the moment you point at it. One screen runs at a time.
-   --------------------------------------------------------------------------- */
-.crt {
-  /* Both radii hang off this. */
-  --crt-radius: 11px;
-  /* --shot-drop is the per-item stagger set on .home-work-item, and it is 0
-     below 900px where the shot stacks under the text instead. */
-  margin: var(--shot-drop) 0 0;
-  position: relative;
-}
-
-.crt-screen {
+   Grey at rest and colour when you reach for it is the page's own rule and
+   predates all of this -- four screenshots in colour turn the page into a
+   swatch. It reads better through a screen than it did on a bare photograph,
+   because a grey screen is a set that is off. */
+.home-work-shot {
+  margin-top: var(--shot-drop);
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   /* So the grain's blend mode reaches the picture and stops there, rather
      than reaching through to the page behind it. */
   isolation: isolate;
-  background: #040404;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--crt-radius) / calc(var(--crt-radius) * 1.75);
-  box-shadow:
-    0 16px 40px -28px rgba(0, 0, 0, 0.95),
-    0 0 60px -34px color-mix(in srgb, var(--theme-color) 50%, transparent);
+  background: #060606;
+  border: 1px solid var(--home-rule);
+  border-radius: clamp(14px, 2.4vw, 26px) / clamp(20px, 3.4vw, 36px);
 }
 
-.crt-media {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
-
-/* The video selector is here before there is a video, so the swap in Screen
-   is one tag and not a trip back to this file. */
-.crt-media img,
-.crt-media video {
+.home-work-shot img,
+.home-work-shot video {
   width: 100%;
+  /* Was height: auto on a 2.01 image. The box sets the shape now and the
+     picture fills it; about 6% comes off each side, which on a browser
+     screenshot is window chrome. */
   height: 100%;
   display: block;
   object-fit: cover;
   object-position: center;
-  filter: grayscale(1) contrast(1.04) brightness(0.88);
+  filter: grayscale(1) contrast(1.04);
   opacity: 0.72;
   transition:
     filter 700ms ease,
@@ -688,101 +660,36 @@
     transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.home-work-item:hover .crt-media img,
-.home-work-item:focus-within .crt-media img,
-.home-work-item:hover .crt-media video,
-.home-work-item:focus-within .crt-media video {
-  filter: saturate(0.8) contrast(1.08) brightness(0.96);
+.home-work-item:hover .home-work-shot img,
+.home-work-item:hover .home-work-shot video {
+  filter: none;
   opacity: 1;
   transform: scale(1.025);
 }
 
-/* The phosphor. The grille is three 1px columns of red, green and blue at
-   5% -- far too faint to read as colour, which is the point. It breaks the
-   picture into something emitted rather than printed. */
-.crt-media::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0.42) 0 1px,
-      rgba(0, 0, 0, 0) 1px 3px
-    ),
-    repeating-linear-gradient(
-      to right,
-      rgba(255, 0, 0, 0.05) 0 1px,
-      rgba(0, 255, 0, 0.05) 1px 2px,
-      rgba(0, 90, 255, 0.05) 2px 3px
-    );
-}
-
-/* The glass: five gradients on one layer rather than five layers, because
-   none of them move and the browser composites the stack once. */
-.crt-screen::before {
+/* Lines and a corner shadow, on one layer, because neither of them moves.
+   The scanlines are at 22% and cover a third of the height, so they darken
+   the picture by about 7% -- enough to see at arm's length and not enough to
+   fight the photograph. The vignette does not begin until 58% out, so it is
+   in the corners only: it is there because a tube darkens at the edge, not
+   to add mood. */
+.home-work-shot::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   background:
-    /* The two scrims the chrome sits on. Without them the labels are legible
-       on a dark screenshot and gone on a light one. */
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.66) 0, rgba(0, 0, 0, 0) 20%),
-    linear-gradient(to top, rgba(0, 0, 0, 0.58) 0, rgba(0, 0, 0, 0) 16%),
-    /* The bloom, and the only coloured thing in here. It tracks
-       --theme-color, so the screens answer to the same swatch the rest of
-       the site does -- which is the part that makes this ours rather than a
-       copy of a studio's homepage. */
-    radial-gradient(
-      118% 92% at 50% 2%,
-      color-mix(in srgb, var(--theme-color) 17%, transparent) 0,
-      rgba(0, 0, 0, 0) 56%
-    ),
-    /* The glare, off-axis so it reads as a room reflected rather than as a
-       gradient someone added. */
-    linear-gradient(
-      116deg,
-      rgba(255, 255, 255, 0.075) 0 13%,
-      rgba(255, 255, 255, 0) 38%
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.22) 0 1px,
+      rgba(0, 0, 0, 0) 1px 3px
     ),
     radial-gradient(
-      126% 112% at 50% 50%,
-      rgba(0, 0, 0, 0) 44%,
-      rgba(0, 0, 0, 0.76) 100%
+      124% 112% at 50% 50%,
+      rgba(0, 0, 0, 0) 58%,
+      rgba(0, 0, 0, 0.42) 100%
     );
-}
-
-.crt-roll {
-  position: absolute;
-  z-index: 0;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 34%;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0) 0,
-    rgba(255, 255, 255, 0.045) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  opacity: 0;
-  animation: crt-roll 7.5s linear infinite;
-  animation-play-state: paused;
-  transition: opacity 420ms ease;
-}
-
-@keyframes crt-roll {
-  from {
-    transform: translate3d(0, -110%, 0);
-  }
-
-  to {
-    transform: translate3d(0, 400%, 0);
-  }
 }
 
 /* The grain. feTurbulence as a data URI and not a canvas: the browser
@@ -790,24 +697,36 @@
    four surfaces to allocate and repaint -- and an allocated-per-page canvas
    is exactly what made the about page lag in November.
 
-   The layer is 172% of the box (inset: -36%) so the largest jump cannot
-   expose an edge, and it moves by transform, so the jumps are composites
-   rather than repaints. */
-.crt-screen::after {
+   Still at rest and stepping under the cursor. Four of these moving at once,
+   each carrying a blend mode, is four composited layers of work for three
+   screens nobody is looking at; one screen runs at a time. The layer is 180%
+   of the box so the largest jump cannot expose an edge, and it moves by
+   transform, so the jumps are composites rather than repaints. */
+.home-work-shot::after {
   content: '';
   position: absolute;
-  inset: -36%;
-  z-index: 3;
+  inset: -40%;
+  z-index: 2;
   pointer-events: none;
-  opacity: 0.17;
+  opacity: 0.1;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
   background-size: 160px 160px;
 }
 
-/* steps(1) -- six jumps a second, not sixty. Film grain is discontinuous;
-   grain that slides is a texture sliding. */
-@keyframes crt-grain {
+/* The only rule here that starts anything moving, and it is gated on the
+   tier going in rather than switched off by the calm block further down: a
+   hover rule reaches 0-4-1 and would outrank a `:root[data-motion='calm']`
+   override at 0-3-1. Gating on the way in means calm and still need no rule
+   of their own -- the selector never matches and the resting state is
+   already motionless. device.js writes data-motion before React mounts. */
+:root[data-motion='full'] .home-work-item:hover .home-work-shot::after {
+  animation: shot-grain 900ms steps(1, end) infinite;
+}
+
+/* steps(1) -- six jumps a second, not sixty. Tape noise is discontinuous;
+   noise that slides is a texture sliding. */
+@keyframes shot-grain {
   0% {
     transform: translate3d(0, 0, 0);
   }
@@ -835,79 +754,6 @@
   100% {
     transform: translate3d(0, 0, 0);
   }
-}
-
-/* The only two rules that start anything moving, and they are gated on the
-   tier going in rather than switched off by the calm block further down.
-   A hover rule reaches 0-4-1 and would outrank
-   `:root[data-motion='calm'] .crt-screen::after` at 0-3-1, so an override
-   after the fact would lose. Gating here means calm and still need no rules
-   of their own: the selector never matches, and the screens stay at their
-   resting state, which is already a still frame of grain and a parked band.
-   device.js writes data-motion before React mounts. */
-:root[data-motion='full'] .home-work-item:hover .crt-screen::after,
-:root[data-motion='full'] .home-work-item:focus-within .crt-screen::after {
-  animation: crt-grain 900ms steps(1, end) infinite;
-}
-
-:root[data-motion='full'] .home-work-item:hover .crt-roll,
-:root[data-motion='full'] .home-work-item:focus-within .crt-roll {
-  opacity: 1;
-  animation-play-state: running;
-}
-
-/* The chrome. Mono at 9px, the same face as every other small label here.
-   One column: the title, the summary and the stack are all set in type
-   inches away, so anything more here is the same words twice. */
-.crt-chrome {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: min-content min-content minmax(0, 1fr) min-content;
-  padding: clamp(9px, 1.1vw, 14px) clamp(10px, 1.3vw, 16px);
-  pointer-events: none;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.16em;
-}
-
-.crt-chrome::before {
-  content: '';
-  grid-area: 2 / 1 / 3 / -1;
-  height: 1px;
-  margin-top: clamp(9px, 1.2vw, 13px);
-  background: repeating-linear-gradient(
-    to right,
-    rgba(255, 255, 255, 0.2) 0 2px,
-    rgba(255, 255, 255, 0) 2px 6px
-  );
-}
-
-.crt-status {
-  grid-area: 1 / 1 / 2 / 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: rgba(255, 255, 255, 0.66);
-}
-
-.crt-status::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--theme-color);
-  box-shadow: 0 0 9px color-mix(in srgb, var(--theme-color) 85%, transparent);
-}
-
-.crt-time {
-  grid-area: 4 / 1 / 5 / 2;
-  color: rgba(255, 255, 255, 0.34);
-  letter-spacing: 0.12em;
 }
 
 @media (hover: hover) {

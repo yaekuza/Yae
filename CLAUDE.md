@@ -690,89 +690,63 @@ that way, so none of it comes back:
 
 ## The screen
 
-Built 2026-12-02 from a reference Yae sent — the showreel panel on
-[propagande.studio](https://propagande.studio/): a monitor standing in the dark, scanlined
-and grainy, with player chrome printed on the glass. `Screen` in `src/App.jsx`, `.crt-*` in
-`src/App.css`.
+Home's four work screenshots, 2026-12-02. Reference: the showreel panel on
+[propagande.studio](https://propagande.studio/), which Yae sent. **It is CSS on
+`.home-work-shot` and nothing else — `src/App.jsx` is untouched by this feature.**
 
-**It is home's four work screenshots and nowhere else.** The first pass also put it on the
-project detail view, reading *"utilize its style for the projects"* as the page of that name.
-It meant the projects shown on home. Reverted the same day; `f857427` has the detail-view
-version — which was full-bleed, 16/9, with the title and stack in the chrome and a CRT
-switch-on — **if it is ever asked for. Don't put it back there unprompted.**
+### The two mistakes before it worked, because both are easy to make again
 
-**Their version is a shader, and that route was refused.** Their stylesheet list contains
-`ThreeScene.<hash>.css`, and the whole file is one rule: `canvas { width: 100vw; height:
-100svh; position: fixed }`. The entire page is a three.js surface, so the curvature, the bloom
-and the chromatic aberration are fragment-shader maths. three is around 150kB gzipped against
-a bundle that is 81kB in total. Nobody should propose adding it for this.
+**One: it went on the projects page.** *"utilize its style for the projects"* meant the four
+projects shown on home, not the page of that name. `f857427` has the detail-view version if it
+is ever asked for; don't put it back there unprompted.
 
-**What CSS gets, and the one thing it does not.** Everything except bending the bitmap. There
-is no barrel distortion without an SVG displacement filter, and that filter would re-run on
-every frame of the video this box exists for — the most expensive thing on the site, to round
-off four corners. Standing in for the bulge: an elliptical `border-radius`
-(`11px / calc(11px * 1.75)`, so the corner is the shape a tube makes rather than the shape a
-card makes) and a vignette heaviest in the corners, where curved glass would be turning away
-from you.
+**Two: it was nine layers when the brief was one.** Scrims top and bottom, an off-axis glare, a
+theme-coloured bloom, an RGB phosphor grille, a rolling band and a line of player chrome
+(`STILL`, a timecode, a dotted rule), all over a picture the page had already greyed to 72%.
+Stacked up, that is a dark smudge with text on it — *"what kind of rubbish design is this? its
+nothing like the screenshot"*. **The reference has none of that.** Look at it again before
+adding anything: a clear picture, scanlines, grain, and the corners of a tube. Three things.
+Each layer was defensible on its own, which is exactly how nine of them got there.
 
-**Four layers over the picture, in paint order, each belonging to a different physical thing.**
-Get this order wrong and it stops reading as a screen:
+### What it is now
 
-| layer | what it is | where |
-| --- | --- | --- |
-| phosphor | 1px/3px scanlines, plus an RGB grille at 5% | `.crt-media::after` |
-| roll | the slow band a camera picks up off an unsynced tube | `.crt-roll`, `z-index: 0` |
-| glass | two chrome scrims, the theme bloom, an off-axis glare, the vignette | `.crt-screen::before`, `z-index: 1` |
-| chrome | `STILL` and `--:--`, mono 9px | `.crt-chrome`, `z-index: 2` |
-| grain | over everything, **including the chrome** | `.crt-screen::after`, `z-index: 3` |
-
-The grain is last because grain belongs to the camera, not to the screen. The roll is level
-with the picture because it is light coming off the phosphor, so the glass is in front of it —
-which also stops it brightening the corners, where it reads as a bug rather than as a tube.
-
-**Two rules this page already had, which survived the rebuild.** *Grey at rest, colour when
-you reach for it* — four screenshots in colour turn the page into a swatch, and it reads
-better on a screen than it did on a photograph, because a grey screen is a set that is off.
-And the hover keys off `.home-work-item`, not off the screen, so pointing at the **writing**
-warms the picture, which is what the rule it replaced did.
-
-**Nothing moves until hover, and that is not taste.** Four grain layers stepping six times a
-second, each carrying a blend mode, is four composited layers of work for three screens nobody
-is looking at. At rest the grain holds a frame — the texture was the point, not the stepping —
-and the roll is parked where it stands, so it does not jump back to the top the moment you
-point at it. One screen runs at a time.
-
-**The two hover rules are gated on `[data-motion='full']` going in**, not left for the `calm`
-block to switch off. A hover rule reaches 0-4-1 and would outrank
-`:root[data-motion='calm'] .crt-screen::after` at 0-3-1, so an override after the fact loses.
-Gating on the way in means **`calm` and `still` need no screen rules at all** — the selector
-never matches and the resting state is already motionless. If you add another hover rule here,
-work out which way that specificity comparison goes before trusting a tier block to undo it.
-
-**The grain is a 160px `feTurbulence` data URI, not a canvas.** The browser rasterizes the tile
-once and tiles it; four canvases would be four surfaces to allocate and repaint, which is
-exactly [what made the about page lag](#the-bugs-that-were-actually-causing-the-lag). The layer
-is 172% of the box (`inset: -36%`) so the largest jump cannot expose an edge, and it moves by
-`transform`, so the jumps are composites and not repaints.
-
-**`--theme-color` drives the bloom, the status dot and the outer glow.** That is the part that
-makes this ours rather than a copy of a studio's homepage: the screens answer to the same
-swatch the rest of the site does.
-
-**`16/9`, not the 2.01 the four screenshots actually are.** They lose about 6% a side to
-`object-fit`, which on a browser screenshot is window chrome, and 16:9 is what the recording
-will be.
+- **The corner makes it a television, not the overlay.** Two radii, the vertical half again the
+  horizontal (`clamp(14px, 2.4vw, 26px) / clamp(20px, 3.4vw, 36px)`). A single radius reads as
+  a card. The larger vertical pulls the left and right edges in as they approach the corner,
+  which is as close as CSS gets to the side of the glass bowing — there is no barrel distortion
+  without an SVG displacement filter, and that filter would re-run on every frame of the video
+  this is built for.
+- **`16/9`, not 4:3**, which is the one place this knowingly leaves the old set behind. These
+  are screenshots of browser windows; squaring them off would crop a third of the interface
+  away, and the recording that replaces them is widescreen. About 6% comes off each side to
+  `object-fit`, which on a browser screenshot is window chrome.
+- **Scanlines at 22%, over a third of the height** — about 7% darker overall. Enough to see at
+  arm's length, not enough to fight the picture. They were at 42% in the version that failed.
+- **A vignette that does not start until 58% out**, so it is in the corners only. It is there
+  because a tube darkens at the edge, not to add mood.
+- **Grain at 10% opacity**, a 160px `feTurbulence` data URI — not a canvas. The browser
+  rasterizes the tile once and tiles it; four canvases would be four surfaces to allocate and
+  repaint, which is
+  [what made the about page lag](#the-bugs-that-were-actually-causing-the-lag).
+- **Still at rest, stepping under the cursor**, on `steps(1)` — six jumps a second, not sixty,
+  because tape noise is discontinuous and noise that slides is a texture sliding. Four of these
+  moving at once, each carrying a blend mode, is four composited layers of work for three
+  screens nobody is looking at. One screen runs at a time.
+- **That hover rule is gated on `[data-motion='full']` going in**, not left for the `calm` block
+  to switch off: a hover rule reaches 0-4-1 and would outrank a `:root[data-motion='calm']`
+  override at 0-3-1. Gating on the way in means **`calm` and `still` need no rule of their
+  own** — the selector never matches and the resting state is already motionless.
+- **Grey at rest, colour when you reach for it, is the page's own rule and predates all of
+  this** — four screenshots in colour turn the page into a swatch. It reads better through a
+  screen than it did on a bare photograph, because a grey screen is a set that is off.
 
 **It is built for a video it does not have.** Yae is providing a screen recording of each
-project being used. The swap is inside `Screen` and nowhere else: `<img>` becomes
-`<video muted loop playsInline>`, `STILL` becomes `REEL`, and the `--:--` starts telling the
-truth — it is not a placeholder for a real timecode, it is what a player shows with nothing
-loaded. `.crt-media video` is already in the stylesheet beside `.crt-media img` so that swap
-does not need a trip back to the CSS.
+project being used. `.home-work-shot video` is already in the stylesheet beside
+`.home-work-shot img`, so the swap is the one `<img>` in `HomeWorkIndex` and nothing else.
 
 **Known and not fixed:** the hover scales the picture 1.025 with no `prefers-reduced-motion`
-override. That predates the screen — it was on `.home-work-shot img` — and was left alone
-rather than quietly changed during a revert. Worth raising.
+override. That predates the screen and was left alone rather than quietly changed. Worth
+raising.
 
 ## Lessons from the about gallery, which no longer exists
 
@@ -1100,10 +1074,9 @@ that arrives after the first frame shows up as the page changing its mind.
   four link rows, the LED bar and the hero mark. A running animation promotes itself and lets
   go afterwards.
 - **`calm` and `still` need no rules for home's screens, and that is by design.** They are
-  motionless at rest at every tier — a still frame of grain, a parked roll — and the only two
-  rules that start anything are gated on `[data-motion='full']`. So the tiers take the hover
-  off by never matching. See [the screen](#the-screen) for why the gate is on the way in
-  rather than on the way out.
+  motionless at rest at every tier — the grain holds a frame — and the one rule that starts it
+  moving is gated on `[data-motion='full']`. So the tiers take the hover off by never matching.
+  See [the screen](#the-screen) for why the gate is on the way in rather than on the way out.
 - **`calm` stops the about gallery drifting and leaning.** The photographs still reveal — the
   observer does not need gsap — they just do not move. The garden drops to `dpr: 1` and stops
   tracking the cursor.

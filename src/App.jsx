@@ -870,55 +870,6 @@ const HomeStatement = memo(function HomeStatement({ lines }) {
   )
 })
 
-/* The screen (2026-12-02). Reference: the showreel panel on
-   propagande.studio, which Yae sent -- an old monitor standing in the dark,
-   scanlined and grainy, with player chrome printed on the glass.
-
-   Theirs is not CSS. Their stylesheet list has a ThreeScene.css in it and the
-   whole file is one rule: `canvas { width: 100vw; height: 100svh; position:
-   fixed }`. The page is a single three.js surface, so the curvature, the
-   bloom and the aberration are a fragment shader. three is about 150kB
-   gzipped against a bundle that is 81kB in total, so this is the same look
-   assembled out of CSS -- which gets all of it except the one thing CSS
-   cannot do, bend a bitmap. See App.css for what stands in for the bulge.
-
-   These four screenshots and nowhere else. It was on the project detail view
-   as well for a few hours on 2026-12-02, which was a misreading of "utilize
-   its style for the projects" -- that meant the projects shown here, not the
-   page of the same name. `f857427` has it if it is ever wanted back; don't
-   put it there again without being asked.
-
-   Built for a video it does not have yet: "later ill provide you a video
-   basically showcase of the project me clickig through things etc". The swap
-   is inside this component and nowhere else -- <img> becomes
-   <video muted loop playsInline>, STILL becomes REEL, and the --:-- in the
-   corner starts telling the truth. .crt-media video is already in the
-   stylesheet beside .crt-media img so that swap stays in one file. */
-function Screen({ image }) {
-  return (
-    <figure className="crt">
-      <div className="crt-screen">
-        <div className="crt-media">
-          {/* alt="" on purpose: the title, the summary and the stack are all
-              set in type beside it, so describing the picture would have a
-              screen reader read the entry twice over. */}
-          <img src={image} alt="" loading="lazy" decoding="async" />
-        </div>
-
-        <div className="crt-roll" aria-hidden="true" />
-
-        {/* --:-- is not a placeholder for a real timecode -- it is what a
-            player shows with nothing loaded, which is true until the video
-            arrives. */}
-        <div className="crt-chrome" aria-hidden="true">
-          <span className="crt-status">STILL</span>
-          <span className="crt-time">--:--</span>
-        </div>
-      </div>
-    </figure>
-  )
-}
-
 const HomeWorkIndex = memo(function HomeWorkIndex({ onNavigate }) {
   return (
     <div className="home-work-list">
@@ -956,7 +907,9 @@ const HomeWorkIndex = memo(function HomeWorkIndex({ onNavigate }) {
             </div>
           </div>
 
-          <Screen image={entry.image} />
+          <div className="home-work-shot">
+            <img src={entry.image} alt="" loading="lazy" decoding="async" />
+          </div>
         </article>
       ))}
     </div>
