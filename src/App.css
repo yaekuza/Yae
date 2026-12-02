@@ -600,32 +600,11 @@
   outline-offset: 4px;
 }
 
-/* Grey until you reach for it, so four screenshots do not turn the page into
-   a colour swatch. */
-.home-work-shot {
-  margin-top: var(--shot-drop);
-  overflow: hidden;
-  border: 1px solid var(--home-rule);
-  background: #060606;
-}
-
-.home-work-shot img {
-  width: 100%;
-  height: auto;
-  display: block;
-  filter: grayscale(1) contrast(1.04);
-  opacity: 0.72;
-  transition:
-    filter 700ms ease,
-    opacity 700ms ease,
-    transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.home-work-item:hover .home-work-shot img {
-  filter: none;
-  opacity: 1;
-  transform: scale(1.025);
-}
+/* The four screenshots here became screens on 2026-12-02 -- see .crt-compact,
+   which lives with the rest of the screen rather than here, because a
+   variant two hundred lines away from the thing it varies is a variant that
+   gets edited alone. "Grey until you reach for it" survived the move: it is
+   the hover on .crt-compact .crt-media img now. */
 
 @media (hover: hover) {
   .home-work-list:hover .home-work-item.is-in:not(:hover):not(:focus-within),
@@ -1762,6 +1741,96 @@
     transform: scale3d(1, 1, 1);
     filter: brightness(1) saturate(1);
   }
+}
+
+/* The compact variant: the four screens in home's work index. Same five
+   layers, three differences, and all three fall out of the same two facts --
+   it is about half the width, and there are four of them on one page.
+
+   One: no title and no stack in the chrome. Both are set in type inches
+   away. On the detail view the centred title is an ident read at a distance;
+   here it would be the same word twice at nearly the same size.
+
+   Two: grey at rest, colour when you reach for it. This page already did
+   that, for the reason the old comment gave -- four screenshots in colour
+   turn the page into a swatch -- and it reads better on a screen than it did
+   on a photograph, because a grey screen is a set that is off.
+
+   Three: nothing moves until hover, and this one is not taste. Four grain
+   layers stepping six times a second, each carrying a blend mode, is four
+   composited layers of work for three screens nobody is looking at. At rest
+   the grain holds a frame -- the texture was the point, not the stepping --
+   and the roll is parked where it stands. One screen runs at a time: the one
+   under the cursor.
+
+   The hover rules key off .home-work-item and not off the screen, so
+   pointing at the writing warms the picture, which is what the rule they
+   replaced did. */
+.crt-compact {
+  --crt-radius: 11px;
+  /* Replaces the base margin outright. --shot-drop is the stagger set per
+     item on .home-work-item, and it is 0 below 900px where the shot stacks
+     under the text. */
+  margin: var(--shot-drop) 0 0;
+}
+
+.crt-compact .crt-screen {
+  box-shadow:
+    0 16px 40px -28px rgba(0, 0, 0, 0.95),
+    0 0 60px -34px color-mix(in srgb, var(--theme-color) 50%, transparent);
+}
+
+.crt-compact .crt-chrome {
+  padding: clamp(9px, 1.1vw, 14px) clamp(10px, 1.3vw, 16px);
+  font-size: 9px;
+}
+
+.crt-compact .crt-media img,
+.crt-compact .crt-media video {
+  filter: grayscale(1) contrast(1.04) brightness(0.88);
+  opacity: 0.72;
+  transition:
+    filter 700ms ease,
+    opacity 700ms ease,
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-work-item:hover .crt-compact .crt-media img,
+.home-work-item:focus-within .crt-compact .crt-media img,
+.home-work-item:hover .crt-compact .crt-media video,
+.home-work-item:focus-within .crt-compact .crt-media video {
+  filter: saturate(0.8) contrast(1.08) brightness(0.96);
+  opacity: 1;
+  transform: scale(1.025);
+}
+
+/* Parked rather than removed, so the band keeps its place in the cycle and
+   does not jump back to the top the moment you point at it. */
+.crt-compact .crt-roll {
+  opacity: 0;
+  animation-play-state: paused;
+  transition: opacity 420ms ease;
+}
+
+.crt-compact .crt-screen::after {
+  animation: none;
+}
+
+/* Gated on the tier going in, rather than left for the calm block below to
+   switch off. A hover rule reaches 0-4-1 and would outrank
+   `:root[data-motion='calm'] .crt-screen::after` at 0-3-1, so an override
+   after the fact would lose. device.js writes data-motion before React
+   mounts, and the failure mode if it somehow does not is a screen whose
+   grain never steps -- which is the resting state anyway. */
+:root[data-motion='full'] .home-work-item:hover .crt-compact .crt-screen::after,
+:root[data-motion='full'] .home-work-item:focus-within .crt-compact .crt-screen::after {
+  animation: crt-grain 900ms steps(1, end) infinite;
+}
+
+:root[data-motion='full'] .home-work-item:hover .crt-compact .crt-roll,
+:root[data-motion='full'] .home-work-item:focus-within .crt-compact .crt-roll {
+  opacity: 1;
+  animation-play-state: running;
 }
 
 .project-detail-body {

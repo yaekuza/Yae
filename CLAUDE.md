@@ -688,12 +688,17 @@ that way, so none of it comes back:
   change anything is worse than nothing. With two it is a `button` again, automatically.
   `cursor: pointer` lives on `button.contact-figure`.
 
-## The projects page: the screen
+## The screen
 
 Built 2026-12-02 from a reference Yae sent — the showreel panel on
 [propagande.studio](https://propagande.studio/): a monitor standing in the dark, scanlined
-and grainy, with player chrome printed on the glass. `ProjectScreen` in `src/App.jsx`, `.crt-*`
-in `src/App.css`.
+and grainy, with player chrome printed on the glass. `Screen` in `src/App.jsx`, `.crt-*` in
+`src/App.css`.
+
+**It is in two places and it is one component.** The project detail, where it spans the page,
+and `compact` for the four in home's work index — *"where is the home screen tv adition?"*,
+asked after the first pass put it only on the detail view. Two components here would drift
+within a week; the differences are CSS plus one line of JSX.
 
 **Their version is a shader, and that route was refused.** Their stylesheet list contains
 `ThreeScene.<hash>.css`, and the whole of it is one rule: `canvas { width: 100vw; height: 100svh;
@@ -737,7 +742,7 @@ makes this ours rather than a copy of a studio's homepage: the screen answers to
 the rest of the site does.
 
 **It is built for a video it does not have.** Yae is providing a screen recording of each project
-being used. The swap is inside `ProjectScreen` and nowhere else: `<img>` becomes
+being used. The swap is inside `Screen` and nowhere else: `<img>` becomes
 `<video muted loop playsInline>`, `STILL` becomes `REEL`, and the `--:--` starts telling the
 truth. `.crt-media video` is already in the stylesheet beside `.crt-media img` so that swap does
 not need a trip back to the CSS.
@@ -750,6 +755,33 @@ the reference's composition: the screen is the page and the writing surrounds it
 column took the slack (`1fr/1.15fr` → `1.3fr/1fr`) and the spec grid has the right column to
 itself. `16/9`, not the 2.01 the four screenshots actually are; they lose about 6% a side to
 `object-fit`, which on a browser screenshot is window chrome.
+
+### `.crt-compact`, the four on home
+
+Three differences from the full-size one, and all three fall out of the same two facts: it is
+about half the width, and there are four of them on one page.
+
+- **No title and no stack in the chrome** — just `STILL` and `--:--`. Both are set in type
+  inches away. On the detail view the centred title is an ident read at a distance; here it
+  would be the same word twice at nearly the same size.
+- **Grey at rest, colour when you reach for it.** This page already did that — four
+  screenshots in colour turn it into a swatch — and it reads better on a screen than it did on
+  a photograph, because a grey screen is a set that is off. The hover keys off
+  `.home-work-item`, not off the screen, so pointing at the *writing* warms the picture, which
+  is what the rule it replaced did.
+- **Nothing moves until hover, and this one is not taste.** Four grain layers stepping six
+  times a second, each carrying a blend mode, is four composited layers of work for three
+  screens nobody is looking at. At rest the grain holds a frame and the roll is parked where
+  it stands. One screen runs at a time: the one under the cursor.
+- **The hover rules are gated on `[data-motion='full']` going in**, not left for the `calm`
+  block to switch off. A hover rule reaches 0-4-1 and would outrank
+  `:root[data-motion='calm'] .crt-screen::after` at 0-3-1, so an override after the fact
+  loses. If you add another hover rule to a screen, check which way that comparison goes.
+- **`.crt-compact` must stay after `.crt` in the stylesheet.** Both land on the same element
+  and both set `--crt-radius` at the same specificity, so source order is the only thing
+  deciding it. It lives directly under the base block for that reason, two hundred lines from
+  the home rules it works with — a variant parked next to the thing it varies gets edited with
+  it.
 
 **Two things in here repeat something already on the page**, and both were kept deliberately —
 raise them before changing them. The centred title is the second copy of the `<h2>` 40px above
@@ -1083,10 +1115,11 @@ that arrives after the first frame shows up as the page changing its mind.
 - **`calm` clears the permanent `will-change` promotions** on the four menu icon dots, the
   four link rows, the LED bar and the hero mark. A running animation promotes itself and lets
   go afterwards.
-- **`calm` freezes the project screen but keeps its texture.** The grain layer stays exactly
-  where it is — a still frame of noise is still grain, and the picture under it looks washed
-  without it — it just stops stepping. The roll leaves the DOM and the tube does not warm up
-  (no `crt-power`). `still` does the same through the `prefers-reduced-motion` block.
+- **`calm` freezes the screens but keeps their texture.** The grain layer stays exactly where
+  it is — a still frame of noise is still grain, and the picture under it looks washed without
+  it — it just stops stepping. The roll leaves the DOM and the tube does not warm up (no
+  `crt-power`). `still` does the same through the `prefers-reduced-motion` block. The four on
+  home are already frozen at rest at every tier; what `calm` takes off them is the hover.
 - **`calm` stops the about gallery drifting and leaning.** The photographs still reveal — the
   observer does not need gsap — they just do not move. The garden drops to `dpr: 1` and stops
   tracking the cursor.
