@@ -281,6 +281,24 @@ function useMotionTier() {
 
 /* How far the button travels to clear the top of the screen: its own height
    and its offset, and a little over. */
+/* One image per page, shown on the right of the open panel.
+
+   Two photographs for four pages at the moment -- these are the contact
+   page's, on loan until Yae provides the real set ("for now please utilize
+   the 2 from the contact page"). **Swapping them is this object and nothing
+   else**; nothing below counts them or cares that two pages share one.
+
+   alt is empty on purpose wherever these are rendered: the link's own text
+   is the content, and the photograph is there so the panel is not three
+   quarters empty. Describing it would make a screen reader read every page
+   name twice over. */
+const menuPreviews = {
+  home: darkpoolShot,
+  about: stepsShot,
+  projects: stepsShot,
+  contact: darkpoolShot,
+}
+
 const MENU_HIDDEN_Y = -72
 /* Travel before a scroll direction is believed, so the jitter at the end of
    a flick does not flip it. */
@@ -291,6 +309,7 @@ const MENU_HIDE_AFTER = 90
 
 function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange, onThemeSelect }) {
   const [open, setOpen] = useState(false)
+  const [hoveredPage, setHoveredPage] = useState(null)
   const [engine, setEngine] = useState(null)
   const buttonRef = useRef(null)
   const overlayRef = useRef(null)
@@ -305,13 +324,21 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
   const setHiddenRef = useRef(null)
 
   const toggleMenu = useCallback(() => {
+    setHoveredPage(null)
     setOpen((current) => !current)
   }, [])
+
+  /* Falls back to the page you are on, so the panel is never showing nothing
+     -- which was the whole reason for the images. Cleared on close so the
+     next opening starts from where you actually are rather than from
+     whatever you last happened to pass over. */
+  const previewPage = hoveredPage ?? currentView
 
   const handleNavigate = useCallback(
     (event, page) => {
       event.preventDefault()
       onNavigate(page)
+      setHoveredPage(null)
       setOpen(false)
     },
     [onNavigate],
@@ -523,6 +550,7 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
        the page again. */
     const handleEscape = (event) => {
       if (event.key === 'Escape') {
+        setHoveredPage(null)
         setOpen(false)
         buttonRef.current?.focus()
       }
@@ -572,7 +600,7 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
         inert={!open}
       >
         <nav className="menu-panel" aria-label="Primary navigation">
-          <ul className="menu-pages">
+          <ul className="menu-pages" onPointerLeave={() => setHoveredPage(null)}>
             {pages.map((page) => (
               <li className="menu-page" key={page} data-menu-row="">
                 <a
@@ -580,6 +608,8 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
                   href={page === 'home' ? '#' : `#${page}`}
                   aria-current={page === currentView ? 'page' : undefined}
                   onClick={(event) => handleNavigate(event, page)}
+                  onFocus={() => setHoveredPage(page)}
+                  onPointerEnter={() => setHoveredPage(page)}
                 >
                   {/* data-name feeds the ::before copy that offsets out
                       from behind it -- see .menu-page-name. It is the hover,
@@ -592,6 +622,27 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
               </li>
             ))}
           </ul>
+
+          {/* Every image rendered and stacked, with opacity picking one,
+              rather than swapping a src. A src swap decodes on the way in,
+              so the first hover of each page would land on an empty frame;
+              stacked, they are all decoded before the panel has finished
+              opening and the change is a crossfade with nothing to wait for.
+
+              aria-hidden because the four links beside it already say
+              everything this is saying. */}
+          <div className="menu-preview" aria-hidden="true" data-menu-row="">
+            {pages.map((page) => (
+              <img
+                className={`menu-preview-shot ${page === previewPage ? 'is-shown' : ''}`}
+                src={menuPreviews[page]}
+                alt=""
+                decoding="async"
+                fetchPriority="low"
+                key={page}
+              />
+            ))}
+          </div>
 
           <div className="menu-foot" data-menu-row="">
             <span className="menu-foot-label">THEME</span>

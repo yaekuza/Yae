@@ -907,6 +907,29 @@ not go back to partial coverage.**
   and adds the label they never had. Yae offered to have it removed entirely; keeping it as
   text answers the same complaint without deleting a feature.
 
+### The preview images
+
+Added 2026-12-02 — *"on hover of each page i want to add a system where a specific img is
+shown at the right side so that the menu isnt too empty"*.
+
+- **`menuPreviews` maps one image per page, and swapping them is that object and nothing
+  else.** It is currently two photographs for four pages — the contact page's, on loan until
+  Yae provides the real set. Nothing in the markup or the CSS counts them or cares that two
+  pages share one.
+- **At rest it shows the current page's image**, not nothing, because a panel showing nothing
+  is the problem this was added to solve. Hover and keyboard focus both override it; leaving
+  the list puts it back.
+- **All four `<img>` elements are rendered and stacked, with opacity picking one.** A single
+  `<img>` with a swapped `src` has to decode on the way in, so the first hover of each page
+  would land on an empty frame. Stacked, they are decoded before the panel has finished
+  opening. Two distinct URLs means two network requests regardless of four elements.
+- **The frame is a fixed 4:3**, not sized to whichever photograph is showing — a box that also
+  resized would make every change a layout shift behind a fade.
+- **`alt=""` and `aria-hidden`**: the four link names beside it already say everything it
+  says, and describing the images would have a screen reader read every page name twice.
+- **Hidden below 900px.** There is no hover on a touch screen to drive it and no width to give
+  it. The images are still fetched, because they are the contact page's.
+
 ### The hover
 
 A second copy of the page name in `--theme-color`, sitting exactly behind the first and
@@ -942,6 +965,10 @@ does.
   same trap, with `xPercent` and then with the drawer.
 - **`.has-engine` is on the overlay, not the nav.** Without it the CSS fallback transition and
   gsap would ease the same property at once.
+- **Entry animations on the page behind are paused until the boot screen lifts** — see
+  `.portfolio-page:not(.is-booted) .view-layer *`. Not strictly the menu's business, but it is
+  the same class of bug: contact's shutter runs from 140ms to 1090ms after mount and the boot
+  gate lifts somewhere inside that, so the photo arrived with its bars frozen half-cleared.
 - **The page no longer blurs behind it.** It used to be a 4px filter over every `.view-layer` —
   on home that is the footer canvas and four screenshots, re-rasterized every frame of a 260ms
   transition, underneath something opaque.

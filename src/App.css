@@ -61,6 +61,28 @@
   transition: opacity 760ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Entry animations wait for the reveal instead of being eaten by it.
+
+   Every page here animates itself in on mount, and the boot screen sits over
+   that for upwards of a second -- so on a first load the whole entrance
+   played out behind an opaque panel and the page arrived already finished.
+   Contact was the one where it showed: the shutter runs from 140ms to
+   1090ms and the gate lifts somewhere inside that, so the photo turned up
+   with its bars frozen half-cleared, which is worse than not seeing it.
+
+   `both` on those animations means a paused one holds its from-state, so
+   this is not a freeze -- the shutter stays shut, the content stays at
+   opacity 0 -- and the delay pauses with it, so everything starts from the
+   top the moment the class lands.
+
+   The universal descendant is deliberate. Enumerating which elements have
+   entry animations would need updating every time one is added, and this
+   costs one style pass on each side of a transition that happens once. */
+.portfolio-page:not(.is-booted) .view-layer,
+.portfolio-page:not(.is-booted) .view-layer * {
+  animation-play-state: paused;
+}
+
 .portfolio-page.is-booted .page-content {
   opacity: 1;
 }
@@ -2332,15 +2354,23 @@ button.contact-figure {
   transform: translate3d(0, 0, 0);
 }
 
+/* Names left, one photograph right, the foot across the bottom. The second
+   column is the smaller of the two: the names are the content and the image
+   is there because a panel the size of the page with four words in it is
+   mostly nothing. */
 .menu-panel {
   min-height: 100%;
   padding: clamp(84px, 14vh, 150px) clamp(22px, 5vw, 92px) clamp(28px, 5vh, 60px);
   display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.76fr);
   grid-template-rows: minmax(0, 1fr) min-content;
-  gap: clamp(36px, 7vh, 90px);
+  column-gap: clamp(32px, 5vw, 80px);
+  row-gap: clamp(30px, 6vh, 72px);
 }
 
 .menu-pages {
+  grid-column: 1;
+  grid-row: 1;
   align-self: center;
   display: grid;
   /* No rules between them and no bullets. The separation is space, which is
@@ -2434,7 +2464,49 @@ button.contact-figure {
   transform: translate3d(clamp(6px, 0.72vw, 14px), clamp(5px, 0.6vw, 12px), 0);
 }
 
+/* A fixed 4:3 frame rather than one that follows whichever photograph is
+   showing: the images cross-fade in place, and a box that also resized
+   would make every change a layout shift behind a fade. object-fit decides
+   what each one does inside it. */
+.menu-preview {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #0b0b0b;
+}
+
+/* All four stacked and one lit, rather than one <img> with a swapped src.
+   A src swap has to decode on the way in, so the first hover of each page
+   would land on an empty frame; stacked, everything is decoded before the
+   panel has finished opening.
+
+   The scale is tiny on purpose -- it gives the change somewhere to settle
+   into without becoming a second animation to notice, which is the note the
+   open sequence just got. */
+.menu-preview-shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.035);
+  transition:
+    opacity 420ms ease,
+    transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.menu-preview-shot.is-shown {
+  opacity: 1;
+  transform: scale(1);
+}
+
 .menu-foot {
+  grid-column: 1 / -1;
+  grid-row: 2;
   display: grid;
   grid-template-columns: max-content max-content;
   align-items: center;
@@ -2709,6 +2781,17 @@ button.contact-figure {
 }
 
 @media (max-width: 900px) {
+  /* Gone below 900: there is no hover on a touch screen to drive it, and no
+     width to give it if there were. The images are still fetched -- they
+     are two of the contact page's -- but nothing here renders them. */
+  .menu-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu-preview {
+    display: none;
+  }
+
   .home-work {
     padding: clamp(70px, 12vh, 140px) var(--home-gutter) clamp(80px, 13vh, 150px);
   }
