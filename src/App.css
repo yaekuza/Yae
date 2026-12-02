@@ -2333,9 +2333,29 @@ button.contact-figure {
   color: inherit;
   font: inherit;
   text-align: left;
-  background: var(--menu-line);
-  backdrop-filter: blur(7px);
+  /* -webkit- FIRST and the standard property second, here and in all four
+     places this appears. It is not a style preference: the build collapses
+     the pair and keeps whichever comes last, so with the standard one first
+     only -webkit-backdrop-filter shipped -- and Firefox, which supports the
+     standard property and not the prefix, got no blur on any of the menu
+     chrome at all. Check the built CSS has both if either line moves. */
+  /* Fainter closed than open, on the same --menu-open the width and the mark
+     and the label already ride: 34% of the tint at rest, all of it once the
+     pill is open, and the fade is in step with the widening because it is
+     literally the same number.
+
+     color-mix against --menu-line rather than a second colour of its own,
+     because that variable is not one value -- the calm tier swaps it for a
+     near-opaque dark panel when backdrop-filter comes off, and a hard-coded
+     rgba() here would quietly stop following it and leave that tier a bar
+     you cannot see. */
+  background: color-mix(
+    in srgb,
+    var(--menu-line) calc(34% + var(--menu-open) * 66%),
+    transparent
+  );
   -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
   cursor: pointer;
   user-select: none;
   position: relative;
@@ -2446,8 +2466,8 @@ button.contact-figure {
   transform: translate3d(0, -10px, 0) scaleY(0.985);
   transform-origin: top center;
   background: var(--menu-line);
-  backdrop-filter: blur(7px);
   -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
   padding: var(--menu-gap);
   transition:
     opacity 210ms ease,
@@ -2470,8 +2490,8 @@ button.contact-figure {
 
 .page-list {
   background: var(--menu-line);
-  backdrop-filter: blur(7px);
   -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
 }
 
 .page-link {
@@ -2603,8 +2623,8 @@ button.contact-figure {
   grid-template-columns: repeat(3, 1fr);
   gap: var(--menu-gap);
   background: var(--menu-line);
-  backdrop-filter: blur(7px);
   -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
 }
 
 .theme-selector button {
@@ -2842,8 +2862,8 @@ button.contact-figure {
 :root[data-motion='calm'] .menu-content,
 :root[data-motion='calm'] .page-list,
 :root[data-motion='calm'] .theme-selector {
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* Promoted for the length of a menu-open animation and then kept promoted for

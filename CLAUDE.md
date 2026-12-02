@@ -903,6 +903,18 @@ and when user scrolls up it shows up… utilize gsap"*.
 - **Still not keyboard-reachable.** The toggle is a `<nav>` with an `onClick`, not a button —
   pre-existing, and the collapsed pill makes it worse rather than better, since the only
   affordance now is five dots. Worth fixing; it was not in scope here.
+- **The pill is fainter closed than open**, on the same `--menu-open` as everything else:
+  34% of `--menu-line`'s tint at rest, all of it once open, so the fade is in step with the
+  widening because it is the same number. It is a `color-mix` against the variable and not a
+  second hard-coded colour, because `--menu-line` is not one value — the `calm` tier swaps it
+  for a near-opaque dark panel, and an rgba() here would stop following it and leave that tier
+  a bar you cannot see.
+- **`-webkit-backdrop-filter` goes FIRST and the standard property second**, in all five places
+  it appears. Not a style preference: the build collapses the pair and keeps whichever comes
+  last, so with the standard one first **only `-webkit-backdrop-filter` shipped — and Firefox,
+  which supports the standard property and not the prefix, got no blur on any of the menu
+  chrome.** That went unnoticed from whenever the blur was added until 2026-12-02. If either
+  line moves, check the built CSS still contains both.
 - **The `backdrop-filter: blur(7px)` on `.menu-top` re-snapshots every frame of the width
   tween.** The `calm` tier already strips it. Watch this if the menu ever feels heavy.
 
