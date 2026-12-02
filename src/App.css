@@ -634,12 +634,97 @@
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  /* So the grain's blend mode reaches the picture and stops there, rather
+  /* So the lift and the grain blend inside the tube and stop there, rather
      than reaching through to the page behind it. */
   isolation: isolate;
-  background: #060606;
-  border: 1px solid var(--home-rule);
-  border-radius: clamp(14px, 2.4vw, 26px) / clamp(20px, 3.4vw, 36px);
+  /* Not black. This is what the picture's shadows are lifted to, and it is
+     the whole reason a dark screenshot reads as a lit tube instead of as a
+     hole cut in the page -- see the img rule below. */
+  background: #0c2027;
+  /* The silhouette: a superellipse at n = 4, |x|^4 + |y|^4 = 1, sampled at
+     72 points. Not a border-radius. A radius rounds the corners and leaves
+     the edges dead straight, which reads as a card; at n = 4 the edges are
+     convex all the way along and the corners pull in, which is the outline
+     a tube actually presents. n = 3 is a lozenge and n = 6 is a rounded
+     rectangle again -- 4 was picked by rendering all three.
+     The content's own bulge is baked into the asset; see scripts/bake-tv.sh.
+     The two are independent -- this just cuts a tube-shaped hole out of the
+     warped rectangle -- but they were tuned against each other, so changing
+     one means looking at the other. */
+  clip-path: polygon(
+    100.00% 50.00%,
+    99.90% 64.76%,
+    99.62% 70.84%,
+    99.14% 75.44%,
+    98.47% 79.24%,
+    97.60% 82.50%,
+    96.53% 85.36%,
+    95.25% 87.87%,
+    93.76% 90.09%,
+    92.04% 92.04%,
+    90.09% 93.76%,
+    87.87% 95.25%,
+    85.36% 96.53%,
+    82.50% 97.60%,
+    79.24% 98.47%,
+    75.44% 99.14%,
+    70.84% 99.62%,
+    64.76% 99.90%,
+    50.00% 100.00%,
+    35.24% 99.90%,
+    29.16% 99.62%,
+    24.56% 99.14%,
+    20.76% 98.47%,
+    17.50% 97.60%,
+    14.64% 96.53%,
+    12.13% 95.25%,
+    9.91% 93.76%,
+    7.96% 92.04%,
+    6.24% 90.09%,
+    4.75% 87.87%,
+    3.47% 85.36%,
+    2.40% 82.50%,
+    1.53% 79.24%,
+    0.86% 75.44%,
+    0.38% 70.84%,
+    0.10% 64.76%,
+    0.00% 50.00%,
+    0.10% 35.24%,
+    0.38% 29.16%,
+    0.86% 24.56%,
+    1.53% 20.76%,
+    2.40% 17.50%,
+    3.47% 14.64%,
+    4.75% 12.13%,
+    6.24% 9.91%,
+    7.96% 7.96%,
+    9.91% 6.24%,
+    12.13% 4.75%,
+    14.64% 3.47%,
+    17.50% 2.40%,
+    20.76% 1.53%,
+    24.56% 0.86%,
+    29.16% 0.38%,
+    35.24% 0.10%,
+    50.00% 0.00%,
+    64.76% 0.10%,
+    70.84% 0.38%,
+    75.44% 0.86%,
+    79.24% 1.53%,
+    82.50% 2.40%,
+    85.36% 3.47%,
+    87.87% 4.75%,
+    90.09% 6.24%,
+    92.04% 7.96%,
+    93.76% 9.91%,
+    95.25% 12.13%,
+    96.53% 14.64%,
+    97.60% 17.50%,
+    98.47% 20.76%,
+    99.14% 24.56%,
+    99.62% 29.16%,
+    99.90% 35.24%
+  );
 }
 
 .home-work-shot img,
@@ -652,18 +737,33 @@
   display: block;
   object-fit: cover;
   object-position: center;
-  filter: grayscale(1) contrast(1.04);
-  opacity: 0.72;
+  /* `lighten` against the teal behind it: every channel comes out as the
+     brighter of the picture and #0c2027, so the blacks lift to the colour of
+     a tube that is on and nothing else moves. This is what the earlier
+     version was missing and it is why it was called rubbish -- yaetype's UI
+     is near-black, and greyscale at 72% under scanlines and a vignette left
+     a black rectangle with no screen in it. Rendered side by side, the lift
+     is the only version where that panel reads as a screen at all.
+
+     The blend stays on through the hover, so going to colour does not pop
+     the way swapping to `normal` would. */
+  mix-blend-mode: lighten;
+  /* brightness last, and 0.78 is not a taste call. Aria's screenshot is a
+     white interface: the lift does nothing to it, because every channel is
+     already brighter than the teal, and contrast alone turned it into a
+     glaring blob with no screen in it. 0.78 brings it into the same range
+     as the other three, where the scanlines read across it and the tube
+     shape is legible. Rendered at 1.0, 0.78 and 0.64 to pick it -- 0.64
+     flattens Aria to grey and starts dulling Melograph. */
+  filter: grayscale(1) contrast(1.1) brightness(0.78);
   transition:
     filter 700ms ease,
-    opacity 700ms ease,
     transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .home-work-item:hover .home-work-shot img,
 .home-work-item:hover .home-work-shot video {
-  filter: none;
-  opacity: 1;
+  filter: contrast(1.02) brightness(0.86);
   transform: scale(1.025);
 }
 
@@ -686,9 +786,9 @@
       rgba(0, 0, 0, 0) 1px 3px
     ),
     radial-gradient(
-      124% 112% at 50% 50%,
-      rgba(0, 0, 0, 0) 58%,
-      rgba(0, 0, 0, 0.42) 100%
+      118% 108% at 50% 48%,
+      rgba(0, 0, 0, 0) 34%,
+      rgba(0, 0, 0, 0.5) 100%
     );
 }
 

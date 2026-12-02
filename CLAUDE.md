@@ -690,63 +690,73 @@ that way, so none of it comes back:
 
 ## The screen
 
-Home's four work screenshots, 2026-12-02. Reference: the showreel panel on
-[propagande.studio](https://propagande.studio/), which Yae sent. **It is CSS on
-`.home-work-shot` and nothing else — `src/App.jsx` is untouched by this feature.**
+Home's four work screenshots as an old television. Reference: the showreel panel on
+[propagande.studio](https://propagande.studio/), which Yae sent twice. `.home-work-shot` in
+`src/App.css`, plus `scripts/bake-tv.sh` and `src/assets/tv/`.
 
-### The two mistakes before it worked, because both are easy to make again
+**This was got wrong three times before it worked.** In order: it went on the projects page
+(*"i meant the screenshots in the home screen"*); then it was nine stacked layers — scrims,
+glare, a theme bloom, a phosphor grille, a rolling band, a chrome row — over a picture already
+greyed to 72%, which is a dark smudge with text on it (*"what kind of rubbish design is
+this?"*); then it had rounded corners and no bend at all (*"i dont mean corner radius i mean
+the bend… as if the middle point is reaching towards me"*). **Read the rest of this section
+before changing anything here.**
 
-**One: it went on the projects page.** *"utilize its style for the projects"* meant the four
-projects shown on home, not the page of that name. `f857427` has the detail-view version if it
-is ever asked for; don't put it back there unprompted.
+### The bend, which is the whole point
 
-**Two: it was nine layers when the brief was one.** Scrims top and bottom, an off-axis glare, a
-theme-coloured bloom, an RGB phosphor grille, a rolling band and a line of player chrome
-(`STILL`, a timecode, a dotted rule), all over a picture the page had already greyed to 72%.
-Stacked up, that is a dark smudge with text on it — *"what kind of rubbish design is this? its
-nothing like the screenshot"*. **The reference has none of that.** Look at it again before
-adding anything: a clear picture, scanlines, grain, and the corners of a tube. Three things.
-Each layer was defensible on its own, which is exactly how nine of them got there.
+Two separate things, tuned against each other:
 
-### What it is now
+- **The silhouette** is a superellipse, `|x|⁴ + |y|⁴ = 1`, sampled at 72 points into a
+  `clip-path: polygon()`. **Not a `border-radius`** — a radius rounds the corners and leaves
+  the edges dead straight, which reads as a card. At n = 4 the edges are convex the whole way
+  and the corners pull in, which is the outline a tube actually presents. n = 3 is a lozenge,
+  n = 6 is a rounded rectangle again; all three were rendered before picking.
+- **The content's bulge is baked into the asset** by `scripts/bake-tv.sh` — ImageMagick
+  `-distort Barrel "0 0 0.18 0.82"`. **CSS genuinely cannot do this part.** The only
+  declarative route is an SVG `feDisplacementMap` fed by an `feImage` gradient, which is
+  untestable here and would re-run on every frame once these become video. For four static
+  images, warping once beats warping on every paint in every visitor's browser.
+  `src/assets/*.webp` stay flat — the projects page uses them — and `src/assets/tv/` holds the
+  warped copies. **Re-run the script after replacing any screenshot.**
 
-- **The corner makes it a television, not the overlay.** Two radii, the vertical half again the
-  horizontal (`clamp(14px, 2.4vw, 26px) / clamp(20px, 3.4vw, 36px)`). A single radius reads as
-  a card. The larger vertical pulls the left and right edges in as they approach the corner,
-  which is as close as CSS gets to the side of the glass bowing — there is no barrel distortion
-  without an SVG displacement filter, and that filter would re-run on every frame of the video
-  this is built for.
-- **`16/9`, not 4:3**, which is the one place this knowingly leaves the old set behind. These
-  are screenshots of browser windows; squaring them off would crop a third of the interface
-  away, and the recording that replaces them is widescreen. About 6% comes off each side to
-  `object-fit`, which on a browser screenshot is window chrome.
-- **Scanlines at 22%, over a third of the height** — about 7% darker overall. Enough to see at
-  arm's length, not enough to fight the picture. They were at 42% in the version that failed.
-- **A vignette that does not start until 58% out**, so it is in the corners only. It is there
-  because a tube darkens at the edge, not to add mood.
-- **Grain at 10% opacity**, a 160px `feTurbulence` data URI — not a canvas. The browser
-  rasterizes the tile once and tiles it; four canvases would be four surfaces to allocate and
-  repaint, which is
-  [what made the about page lag](#the-bugs-that-were-actually-causing-the-lag).
-- **Still at rest, stepping under the cursor**, on `steps(1)` — six jumps a second, not sixty,
-  because tape noise is discontinuous and noise that slides is a texture sliding. Four of these
-  moving at once, each carrying a blend mode, is four composited layers of work for three
-  screens nobody is looking at. One screen runs at a time.
-- **That hover rule is gated on `[data-motion='full']` going in**, not left for the `calm` block
-  to switch off: a hover rule reaches 0-4-1 and would outrank a `:root[data-motion='calm']`
-  override at 0-3-1. Gating on the way in means **`calm` and `still` need no rule of their
-  own** — the selector never matches and the resting state is already motionless.
-- **Grey at rest, colour when you reach for it, is the page's own rule and predates all of
-  this** — four screenshots in colour turn the page into a swatch. It reads better through a
-  screen than it did on a bare photograph, because a grey screen is a set that is off.
+The two are independent geometrically: the clip just cuts a tube-shaped hole out of a warped
+rectangle. They still have to agree to the eye, so changing one means looking at the other.
 
-**It is built for a video it does not have.** Yae is providing a screen recording of each
-project being used. `.home-work-shot video` is already in the stylesheet beside
-`.home-work-shot img`, so the swap is the one `<img>` in `HomeWorkIndex` and nothing else.
+### The grade, which is why the earlier version read as holes in the page
+
+- **`mix-blend-mode: lighten` against a `#0c2027` background.** Every channel comes out as the
+  brighter of the picture and that teal, so blacks lift to the colour of a tube that is on.
+  Yaetype's UI is near-black; greyscale at 72% under scanlines and a vignette left **a black
+  rectangle with no screen in it**. Rendered side by side, the lift is the only version where
+  that panel reads as a screen at all. The blend stays on through the hover, so going to
+  colour does not pop the way switching to `normal` would.
+- **`brightness(0.78)`, applied after contrast.** Aria's screenshot is a white interface: the
+  lift does nothing to it and contrast alone made it a glaring blob. 0.78 brings it into range
+  with the other three. 0.64 flattens it to grey and starts dulling Melograph.
+- Grey at rest and colour on hover is the page's own rule and predates all of this.
+
+### The light VHS part
+
+Scanlines at 20% over a third of the height; grain at 10% from a 160px `feTurbulence` data URI
+(not a canvas — four canvases would be four surfaces to allocate and repaint, which is
+[what made the about page lag](#the-bugs-that-were-actually-causing-the-lag)); a vignette from
+34% out. **That is the whole list.** The nine-layer version is what "rubbish" referred to.
+
+The grain is still at rest and steps only under the cursor, on `steps(1)` — six jumps a second,
+not sixty, because tape noise is discontinuous. One screen runs at a time. That hover rule is
+gated on `[data-motion='full']` going in, not left for the `calm` block to switch off: a hover
+rule reaches 0-4-1 and would outrank a `:root[data-motion='calm']` override at 0-3-1. Gating
+on the way in means **`calm` and `still` need no rule of their own.**
+
+### How this was checked, since there is no browser here
+
+Every number above was picked by rendering it with ImageMagick and looking at the result —
+the superellipse exponent, the bulge, the lift colour, the brightness. The throwaway pipeline
+mirrors the CSS layer for layer. **Do that again rather than guessing**; three rounds of
+"this should look right" is what produced the versions above.
 
 **Known and not fixed:** the hover scales the picture 1.025 with no `prefers-reduced-motion`
-override. That predates the screen and was left alone rather than quietly changed. Worth
-raising.
+override. Predates the screen. Worth raising.
 
 ## Lessons from the about gallery, which no longer exists
 

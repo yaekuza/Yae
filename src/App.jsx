@@ -5,6 +5,15 @@ import yaetypeShot from './assets/yaetypeSS.webp'
 import melographShot from './assets/Melograph.webp'
 import melostudioShot from './assets/melostudio.webp'
 import ariaShot from './assets/Aria.webp'
+/* The same four screenshots with the tube's bulge baked in, for home only.
+   See scripts/bake-tv.sh -- the warp is the one part of this CSS cannot do,
+   and doing it once at rest beats an SVG displacement filter re-running on
+   every frame of the video these are built for. The projects page goes on
+   using the flat originals above. */
+import yaetypeScreen from './assets/tv/yaetypeSS.webp'
+import melographScreen from './assets/tv/Melograph.webp'
+import melostudioScreen from './assets/tv/melostudio.webp'
+import ariaScreen from './assets/tv/Aria.webp'
 import { cvHref, cvHrefNL, links } from './links'
 import { motionTier, onMotionTier, reportFrame } from './device.js'
 import { loadGsap } from './motion.js'
@@ -139,6 +148,7 @@ const projects = [
     credit: 'FULLSTACK, SOLO',
     href: 'https://yaetype.jorgesimoes.com',
     image: yaetypeShot,
+    screen: yaetypeScreen,
     overview:
       'A typing test that stays out of your way. One line of text, instant restart on enter, and four ways to run a session: classic for a straight test, survival for pressure, multiplayer for racing someone, and custom for setting your own rules. Accounts keep your history so progress is measurable instead of a number you forget.',
     reason:
@@ -158,6 +168,7 @@ const projects = [
     credit: 'FRONT-END, TEAM OF 3',
     href: 'https://melograph.vercel.app',
     image: melographShot,
+    screen: melographScreen,
     overview:
       'A music platform that treats a catalogue like something worth looking at. Artists have their own pages with their songs and videos pulled in from iTunes and YouTube, a top 20 ranks what is charting, and a news section keeps the rest. Accounts sit on top of it so you can like what you find and keep it on your profile.',
     reason:
@@ -177,6 +188,7 @@ const projects = [
     credit: 'FRONT-END, TEAM OF 3',
     href: 'https://github.com/Gaspaco/MeloStudio',
     image: melostudioShot,
+    screen: melostudioScreen,
     overview:
       'Music production that runs in a tab. A studio with a timeline, piano roll, drum machine and synths on top of the Web Audio API, plus mic recording when you want to put something real on the track. Finished beats get published to a feed where other producers can listen, like and comment, so the work gets a reaction instead of sitting in a folder.',
     reason:
@@ -196,6 +208,7 @@ const projects = [
     credit: 'FRONT-END, COACH SIDE',
     href: 'https://health-app-xi-five.vercel.app',
     image: ariaShot,
+    screen: ariaScreen,
     overview:
       'Two apps sharing one account system. On the client side it tracks steps, sleep, runs on a map, mood and meals, with a recipe browser and a barcode scanner for logging food. On the coach side it turns into a caseload: clients request a coach, the coach accepts, then builds their workout and nutrition plans, keeps notes, watches progress and talks to them in chat.',
     reason:
@@ -215,7 +228,7 @@ const homeWork = projects.map((project) => ({
   stack: project.language,
   status: (project.meta.find(([key]) => key === 'STATUS')?.[1] ?? '').split(' / ')[0],
   href: project.href,
-  image: project.image,
+  image: project.screen,
 }))
 
 const contactPhotos = [
