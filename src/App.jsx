@@ -266,99 +266,169 @@ function useMotionTier() {
   return tier
 }
 
-/* Rebuilt from nothing on 2026-12-02, after the corner grid button and its
-   top drawer -- "it looks horrendeus. please dont reuse anything". Nothing
-   below is carried over from either that or the centred pill before it.
+const MenuIcon = memo(function MenuIcon({ open }) {
+  return (
+    <span className={`menu-icon ${open ? 'is-open' : ''}`} aria-hidden="true">
+      <span />
+      <span />
+      <span />
+      <span />
+      <span />
+    </span>
+  )
+})
 
-   What it is: a button in the top-right corner with the word MENU on it, and
-   a panel that covers the whole page when it opens. No icon to decode, no
-   partial coverage, no second layout for the page underneath.
+const PageList = memo(function PageList({ onNavigate }) {
+  return (
+    <div className="page-list">
+      {pages.map((page, index) => (
+        <a
+          className="page-link"
+          href={`#${page}`}
+          key={page}
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            onNavigate(page)
+          }}
+        >
+          <span className="page-index">{String(index + 1).padStart(2, '0')}</span>
+          <span>{page}</span>
+        </a>
+      ))}
+    </div>
+  )
+})
 
-   What is kept from the old one is behaviour rather than design -- the
-   button still hides on the way down the page and comes back on the way up,
-   Escape still closes, and the keyboard path is unchanged. Those were asked
-   for separately and were not what was wrong. */
+const LedBar = memo(function LedBar() {
+  return (
+    <div className="led-bar" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+    </div>
+  )
+})
 
-/* How far the button travels to clear the top of the screen: its own height
-   and its offset, and a little over. */
-/* One image per page, shown on the right of the open panel.
+const ThemeSelector = memo(function ThemeSelector({ activeThemeName, onThemeSelect }) {
+  return (
+    <div className="theme-selector" aria-label="Colour theme selector">
+      {themes.map((theme) => (
+        <button
+          type="button"
+          className={activeThemeName === theme.name ? 'is-active' : ''}
+          style={{ '--swatch-color': theme.color }}
+          aria-label={`${theme.name} colour theme`}
+          key={theme.name}
+          onClick={(event) => {
+            event.stopPropagation()
+            onThemeSelect(theme.name)
+          }}
+        />
+      ))}
+    </div>
+  )
+})
 
-   Two photographs for four pages at the moment -- these are the contact
-   page's, on loan until Yae provides the real set ("for now please utilize
-   the 2 from the contact page"). **Swapping them is this object and nothing
-   else**; nothing below counts them or cares that two pages share one.
-
-   alt is empty on purpose wherever these are rendered: the link's own text
-   is the content, and the photograph is there so the panel is not three
-   quarters empty. Describing it would make a screen reader read every page
-   name twice over. */
-const menuPreviews = {
-  home: darkpoolShot,
-  about: stepsShot,
-  projects: stepsShot,
-  contact: darkpoolShot,
-}
-
-const MENU_HIDDEN_Y = -72
-/* Travel before a scroll direction is believed, so the jitter at the end of
-   a flick does not flip it. */
+/* How far the menu travels to get out of the way: top: 12px plus its own 39px
+   of height, and a little over. */
+const MENU_HIDDEN_Y = -64
+/* Travel before a direction is believed. A scroll handler reading every event
+   would flip the menu on the jitter at the end of a flick. */
 const MENU_SCROLL_DELTA = 7
-/* And how far down hiding is allowed to begin. Near the top it reads as a
-   glitch rather than as making room. */
+/* And how far down the page hiding is allowed to start. Near the top the menu
+   vanishing reads as a glitch rather than as making room. */
 const MENU_HIDE_AFTER = 90
 
-function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange, onThemeSelect }) {
+function PortfolioMenu({ activeThemeName, onNavigate, onThemeSelect, onOpenChange }) {
   const [open, setOpen] = useState(false)
-  const [hoveredPage, setHoveredPage] = useState(null)
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
   const [engine, setEngine] = useState(null)
-  const buttonRef = useRef(null)
-  const overlayRef = useRef(null)
+  const menuRef = useRef()
+  const toggleRef = useRef(null)
   const motion = useMotionTier()
 
-  const openRef = useRef(false)
+  /* The bar is a 54px pill of dots at rest and widens to the full 368px when
+     you reach for it, open it, or tab into it, so these three are one state
+     as far as the animation is concerned. Focus counts because a keyboard
+     user has no way to hover: without it, tabbing to the only navigation on
+     the site would land you on five dots with no label. */
+  const expanded = open || hovered || focused
+
+  /* Read by the scroll handler below, which must not hide the bar out from
+     under a cursor or over an open panel. A ref and not the state itself
+     because that handler is imperative on purpose -- see its own note. */
+  const pinnedRef = useRef(false)
   const hiddenRef = useRef(false)
-  /* The scroll handler's own show/hide, published so focus can reach it.
-     Tabbing has to be able to bring the button back on its own: the eased
-     scroll routes the arrow keys through its glide, so a keyboard user
-     scrolling down hides it, and the way back cannot be "scroll up again". */
+  /* The scroll handler's own show/hide, published so the focus effect can
+     reach it. Tabbing has to be able to bring the bar back on its own: the
+     eased scroll routes the arrow keys through a glide, so a keyboard user
+     scrolling down hides the menu, and without this the way back to it would
+     be to scroll up again. */
   const setHiddenRef = useRef(null)
 
   const toggleMenu = useCallback(() => {
-    setHoveredPage(null)
     setOpen((current) => !current)
   }, [])
 
-  /* Falls back to the page you are on, so the panel is never showing nothing
-     -- which was the whole reason for the images. Cleared on close so the
-     next opening starts from where you actually are rather than from
-     whatever you last happened to pass over. */
-  const previewPage = hoveredPage ?? currentView
-
   const handleNavigate = useCallback(
-    (event, page) => {
-      event.preventDefault()
+    (page) => {
       onNavigate(page)
-      setHoveredPage(null)
       setOpen(false)
     },
     [onNavigate],
   )
+
+  /* Mouse only. A tap fires pointerenter too, and letting it through would
+     mean a touch user's first tap both expands and opens the menu, then a tap
+     anywhere else leaves it expanded with nothing open. On touch the width is
+     driven by `open` alone, which is the only signal that means anything
+     there. */
+  const handlePointerEnter = useCallback((event) => {
+    if (event.pointerType === 'mouse') {
+      setHovered(true)
+    }
+  }, [])
+
+  const handlePointerLeave = useCallback((event) => {
+    if (event.pointerType === 'mouse') {
+      setHovered(false)
+    }
+  }, [])
+
+  const handleFocus = useCallback(() => {
+    setFocused(true)
+  }, [])
+
+  /* React's onBlur is focusout, so it fires when focus moves between two
+     children of the menu as well as when it leaves. relatedTarget is where
+     focus went, and only a destination outside this nav counts as leaving --
+     which also closes the panel, the keyboard's version of the outside click
+     below. */
+  const handleBlur = useCallback((event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      setFocused(false)
+      setOpen(false)
+    }
+  }, [])
 
   useEffect(() => {
     onOpenChange(open)
   }, [onOpenChange, open])
 
   useEffect(() => {
-    openRef.current = open
+    pinnedRef.current = expanded
 
-    if (open) {
+    if (expanded) {
       setHiddenRef.current?.(false)
     }
-  }, [open])
+  }, [expanded])
 
-  /* gsap is a deferred chunk, so it is state and not a ref: the effects below
-     drive the panel from props and have to run again once it exists, and a
-     ref being filled in is not a render. */
+  /* gsap is a deferred chunk, so it is state and not just a ref: the two
+     effects below drive the menu from props and state, and they have to run
+     again once the engine exists. A ref being filled in is not a render --
+     the same reason GardenName keeps a `ready` flag. */
   useEffect(() => {
     let live = true
 
@@ -373,103 +443,59 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
     }
   }, [])
 
-  /* The panel sits at translate3d(0, -100%, 0) in CSS so it is already off
-     the screen before anything has run. gsap reads transforms off the
-     computed matrix, where that percentage has been resolved to pixels, so
-     it would come back as y: -900px with yPercent: 0 -- and a tween to
-     yPercent: 0 would leave it exactly where it was. Restating it as the
-     percentage it actually is costs nothing and is what makes the tween
-     below mean what it says. */
+  /* CSS centres the bar with translateX(-50%). Restating that as xPercent
+     hands the transform to gsap without moving anything, which it has to be
+     before the y tweens below touch it -- gsap writes the whole transform,
+     so a tween of y alone would otherwise throw the centring away and the
+     bar would jump a half-width to the right the first time you scrolled. */
   useEffect(() => {
-    if (engine && overlayRef.current) {
-      engine.set(overlayRef.current, { yPercent: -100, y: 0 })
+    if (engine && menuRef.current) {
+      engine.set(menuRef.current, { xPercent: -50, x: 0, y: 0 })
     }
   }, [engine])
 
-  /* Two movements and no more, which is the whole sequence: the panel comes
-     down, the rows arrive behind it. It reads as a surface drawn over the
-     site and then filling, rather than a list flying in from off-screen.
-
-     Halved on 2026-12-02 -- "make it somewhat quicker and there are too many
-     animations". It was 0.72s on the panel with the rows starting at 0.3 and
-     taking 0.6 over a 0.055 stagger, so the last row landed near 1.15s. It
-     lands at 0.6 now, and the rows travel 18px instead of 34, because less
-     distance reads as faster at the same duration. A menu is a thing you are
-     passing through.
-
-     yPercent and opacity only: one composited layer translating and some
-     text fading, and nothing in here lays out while it moves. */
+  /* The whole open/closed animation is this one number. --menu-open runs 0 to
+     1 and CSS derives the width from it, along with the opacity of the mark
+     and the label, so there is a single tweened value and no way for the
+     three of them to drift apart. It also leaves the open width in CSS,
+     where it can go on being min(368px, 100vw - 16px) and 100vw on a phone
+     without JS having to measure anything. */
   useEffect(() => {
-    const overlay = overlayRef.current
+    const menu = menuRef.current
 
-    if (!engine || !overlay) {
+    if (!engine || !menu) {
       return undefined
     }
 
-    const rows = overlay.querySelectorAll('[data-menu-row]')
-    const instant = motion === 'still'
-    const timeline = engine.timeline()
+    engine.to(menu, {
+      '--menu-open': expanded ? 1 : 0,
+      duration: motion === 'still' ? 0 : expanded ? 0.34 : 0.26,
+      // Out fast and settling, back in without the overshoot a bounce would
+      // give a box that is also a hit target.
+      ease: expanded ? 'power3.out' : 'power2.inOut',
+      overwrite: 'auto',
+    })
 
-    if (open) {
-      timeline
-        .to(overlay, {
-          yPercent: 0,
-          duration: instant ? 0 : 0.44,
-          ease: 'power3.inOut',
-          overwrite: 'auto',
-        })
-        .fromTo(
-          rows,
-          { y: instant ? 0 : 18, opacity: instant ? 1 : 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: instant ? 0 : 0.34,
-            stagger: instant ? 0 : 0.035,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          },
-          instant ? 0 : 0.14,
-        )
-    } else {
-      timeline
-        .to(rows, {
-          y: instant ? 0 : 8,
-          opacity: 0,
-          duration: instant ? 0 : 0.14,
-          stagger: instant ? 0 : 0.02,
-          ease: 'power2.in',
-          overwrite: 'auto',
-        })
-        .to(
-          overlay,
-          {
-            yPercent: -100,
-            duration: instant ? 0 : 0.36,
-            ease: 'power3.inOut',
-            overwrite: 'auto',
-          },
-          instant ? 0 : 0.06,
-        )
-    }
+    return undefined
+  }, [engine, expanded, motion])
 
-    return () => {
-      timeline.kill()
-    }
-  }, [engine, motion, open])
+  /* Hide on the way down, show on the way up -- driven imperatively rather
+     than through state, because this runs off a scroll handler and a setState
+     per qualifying event would re-render the menu while the page is moving.
+     Nothing in the DOM depends on it except a transform, so there is nothing
+     for React to do here.
 
-  /* Hide on the way down, show on the way up, driven imperatively rather than
-     through state: this runs off a scroll handler and a setState per
-     qualifying event would re-render the menu while the page is moving.
-
-     One capturing listener on window, and that is the only thing that works
-     here -- every page is its own scroll container, so there is no window
-     scroll to watch and no single element to attach to. Scroll events do not
-     bubble but they are dispatched down the capture path. */
+     The listener is one capturing listener on window, and that is the only
+     thing that works: every page here is its own scroll container -- the
+     views are position: absolute, inset: 0 and scroll themselves -- so there
+     is no window scroll to watch and no single element to attach to either.
+     Scroll events do not bubble, but they are dispatched down the capture
+     path, so this hears all four without the menu ever knowing which page is
+     mounted. */
   useEffect(() => {
-    const button = buttonRef.current
+    const menu = menuRef.current
 
-    if (!engine || !button) {
+    if (!engine || !menu) {
       return undefined
     }
 
@@ -484,12 +510,13 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
       hiddenRef.current = hide
 
       /* opacity and not autoAlpha, which would add visibility: hidden and
-         take the button out of the tab order. Since the same scroll that
-         hides it can come from the arrow keys, that would leave a keyboard
-         user with no way back to the only navigation on the site. At
-         MENU_HIDDEN_Y it is wholly above the viewport, so a cursor cannot
-         reach it either way; it just stays tabbable. */
-      engine.to(button, {
+         take the bar out of the tab order -- and since the same scroll it
+         hides on can come from the arrow keys, that would leave a keyboard
+         user with no way back to the only navigation on the site. MENU_HIDDEN_Y
+         puts it wholly above the viewport, so it is unreachable by a cursor
+         either way; it just stays reachable by Tab, and the focus effect
+         above brings it straight back. */
+      engine.to(menu, {
         y: hide ? MENU_HIDDEN_Y : 0,
         opacity: hide ? 0 : 1,
         duration: motion === 'still' ? 0 : hide ? 0.28 : 0.4,
@@ -508,7 +535,8 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
         return
       }
 
-      // A different scroller is a page change, not a gesture.
+      // A different scroller is a page change, not a gesture: start again
+      // from wherever that page is and put the menu back.
       if (target !== lastTarget) {
         lastTarget = target
         lastTop = top
@@ -524,7 +552,7 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
 
       lastTop = top
 
-      if (openRef.current) {
+      if (pinnedRef.current) {
         setHidden(false)
         return
       }
@@ -545,128 +573,86 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
       return undefined
     }
 
-    /* Escape closes it and puts focus back on the button, rather than
-       dropping it on the body and making the next Tab start from the top of
-       the page again. */
-    const handleEscape = (event) => {
-      if (event.key === 'Escape') {
-        setHoveredPage(null)
+    const handleOutsideClick = (event) => {
+      if (!menuRef.current?.contains(event.target)) {
         setOpen(false)
-        buttonRef.current?.focus()
       }
     }
 
+    /* Escape closes it and puts focus back on the toggle, rather than
+       dropping it on the body -- otherwise closing the menu from the
+       keyboard loses your place in the page and the next Tab starts over
+       from the top. */
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        toggleRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('pointerdown', handleOutsideClick)
     document.addEventListener('keydown', handleEscape)
 
     return () => {
+      document.removeEventListener('pointerdown', handleOutsideClick)
       document.removeEventListener('keydown', handleEscape)
     }
   }, [open])
 
   return (
-    <>
-      {/* Above the panel, so it is still there to close with, and before it
-          in the DOM so Tab reaches it first. A button and not a div with a
-          handler on something else: it is the only navigation on the site
-          and it has to be reachable from the keyboard. */}
+    <nav
+      ref={menuRef}
+      className={[
+        'portfolio-menu',
+        `theme-${activeThemeName}`,
+        open ? 'is-open' : '',
+        // Tells CSS to stop handling the width itself. Until gsap lands, a
+        // :hover rule opens the pill so the only navigation on the site is
+        // never dead; from here on gsap writes --menu-open inline and that
+        // rule is outranked.
+        engine ? 'has-engine' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      aria-label="Primary navigation"
+      onBlur={handleBlur}
+      onFocus={handleFocus}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+    >
+      {/* A button, and it had to become one: this was a div with the click
+          handler on the nav around it, so the only navigation on the site
+          could not be reached by Tab at all. The collapsed pill made that
+          worse rather than better -- there is nothing to see but five dots
+          until something focuses it.
+
+          The handler moved off the nav with it, which also fixes a smaller
+          thing: clicking the open panel's own background used to toggle the
+          menu shut. */}
       <button
         type="button"
-        className={`menu-button ${open ? 'is-open' : ''}`}
-        ref={buttonRef}
+        className="menu-top"
+        ref={toggleRef}
         aria-expanded={open}
-        aria-controls="menu-overlay"
+        aria-label={open ? 'Close menu' : 'Open menu'}
         onClick={toggleMenu}
       >
-        {open ? 'CLOSE' : 'MENU'}
+        <span className="menu-mark" aria-hidden="true">
+          &gt;|&lt;
+        </span>
+        <MenuIcon open={open} />
+        <span className="menu-label">MENU</span>
       </button>
 
-      {/* inert, not aria-hidden: clicking a link closes the panel while that
+      {/* inert, not aria-hidden: clicking a link closes the menu while that
           link still holds focus, and aria-hidden over a focused element is
           invalid. inert drops focus along with the accessibility exposure. */}
-      <div
-        className={[
-          'menu-overlay',
-          open ? 'is-open' : '',
-          // Until gsap lands, a plain transform transition opens the panel,
-          // so the only navigation on the site is never dead. From here on
-          // gsap writes the transform inline and that rule is outranked --
-          // without this class the two would ease the same property at once.
-          engine ? 'has-engine' : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-        id="menu-overlay"
-        ref={overlayRef}
-        inert={!open}
-      >
-        <nav className="menu-panel" aria-label="Primary navigation">
-          <div className="menu-pages" onPointerLeave={() => setHoveredPage(null)}>
-            <ul className="menu-pages-list">
-              {pages.map((page) => (
-                <li className="menu-page" key={page} data-menu-row="">
-                  <a
-                    className="menu-page-link"
-                    href={page === 'home' ? '#' : `#${page}`}
-                    aria-current={page === currentView ? 'page' : undefined}
-                    onClick={(event) => handleNavigate(event, page)}
-                    onFocus={() => setHoveredPage(page)}
-                    onPointerEnter={() => setHoveredPage(page)}
-                  >
-                    <span className="menu-page-name">{page}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Every image rendered and stacked, with opacity picking one,
-              rather than swapping a src. A src swap decodes on the way in,
-              so the first hover of each page would land on an empty frame;
-              stacked, they are all decoded before the panel has finished
-              opening and the change is a crossfade with nothing to wait for.
-
-              aria-hidden because the four links beside it already say
-              everything this is saying. */}
-          <div className="menu-preview" aria-hidden="true" data-menu-row="">
-            {pages.map((page) => (
-              <img
-                className={`menu-preview-shot ${page === previewPage ? 'is-shown' : ''}`}
-                src={menuPreviews[page]}
-                alt=""
-                decoding="async"
-                fetchPriority="low"
-                key={page}
-              />
-            ))}
-          </div>
-
-          <div className="menu-foot" data-menu-row="">
-            <span className="menu-foot-label">THEME</span>
-
-            {/* Three names, not three swatches. They were coloured
-                rectangles, which is the least clean thing that could sit in
-                the foot of a panel like this and also asks you to guess what
-                they do -- the only way to know was to click one. A word
-                carries its own label, and setting each in its own colour
-                keeps everything the swatches were saying. */}
-            <div className="menu-themes">
-              {themes.map((theme) => (
-                <button
-                  type="button"
-                  className={`menu-theme ${activeThemeName === theme.name ? 'is-active' : ''}`}
-                  style={{ '--swatch-color': theme.color }}
-                  aria-pressed={activeThemeName === theme.name}
-                  key={theme.name}
-                  onClick={() => onThemeSelect(theme.name)}
-                >
-                  {theme.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        </nav>
+      <div className="menu-content" inert={!open}>
+        <PageList onNavigate={handleNavigate} />
+        <LedBar />
+        <ThemeSelector activeThemeName={activeThemeName} onThemeSelect={onThemeSelect} />
       </div>
-    </>
+    </nav>
   )
 }
 
@@ -2101,7 +2087,6 @@ function App() {
       <div className="page-content" inert={!booted}>
         <PortfolioMenu
           activeThemeName={activeThemeName}
-          currentView={view}
           onNavigate={handleNavigate}
           onOpenChange={setMenuOpen}
           onThemeSelect={handleThemeSelect}

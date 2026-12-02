@@ -893,6 +893,15 @@ directions north south west or east ... and then the content will show up with a
   indicator rather than a flicker.
 - **`.page-content` is `inert` while booting, not just transparent.** Opacity alone hides
   nothing from Tab, a click or a screen reader.
+- **Entry animations on the page behind are paused until the gate lifts** —
+  `.portfolio-page:not(.is-booted) .view-layer *`. Every page animates itself in on mount and
+  the gate sits over that for upwards of a second, so the whole entrance played out behind an
+  opaque panel. Contact was where it showed: its shutter runs from 140ms to 1090ms and the
+  gate lifts somewhere inside that, so the photo arrived with its bars frozen half-cleared.
+  The `both` fill means a paused animation holds its from-state and its delay pauses with it,
+  so nothing freezes mid-way and everything starts from the top. The universal descendant is
+  deliberate — enumerating which elements have entry animations would need updating every
+  time one is added.
 - It covers every entry URL, so a deep link to `/#about` gets the same arrival as the front
   door. **Known and accepted:** about's reveal observers are geometric and fire behind the
   boot screen, so on a deep link that page fades in already revealed rather than staggering.
@@ -931,108 +940,90 @@ DOM order; do that again rather than eyeballing it.
 
 ## The nav menu
 
-**Rebuilt three times in two days. Read all of this before touching it again.**
+Rebuilt 2026-12-01 — *"i want it to be at all times only the 3 ... size and when hovered or
+open its extends to its basic position as of now and too when user scrolls down it dissapears
+and when user scrolls up it shows up… utilize gsap"*.
 
-| | what it was | why it went |
-|---|---|---|
-| until 2026-12-01 | a 368px bar centred at the top, always open, reading `>\|<  •••••  MENU` | Yae asked for it collapsed to the dots |
-| 2026-12-01 | a pill that collapsed to five dots and widened on hover | *"a few werent able to figure it out"* |
-| 2026-12-02 (am) | a 3×3 grid button in the corner with a drawer over the top half | *"it looks horrendeus. please dont reuse anything"* |
-| 2026-12-02 (pm) | **a button saying MENU, and a panel covering the whole page** | current |
+- **`--menu-open` is the entire open/closed animation: one number, 0 to 1.** gsap tweens
+  exactly that property and CSS derives the width *and* the opacity of `>|<` and `MENU` from
+  it. One animated value means those three cannot drift out of step, and it leaves the open
+  width in CSS — which is why it can go on being `min(368px, 100vw - 16px)` and `100vw` on a
+  phone **without JS measuring anything**. Don't replace this with a width tween.
+- **It is registered with `@property` as a `<number>`.** gsap writes CSS variables unitless
+  (confirmed in `CSSPlugin.js` — it reads the computed value and only appends a unit if the
+  start had one), so the `calc()` is safe. The registration is the failure mode: a bad value
+  gets dropped and falls back to 0 rather than invalidating the `width` that depends on it and
+  collapsing the only navigation on the site.
+- **The CSS `:hover` fallback is scoped `:not(.has-engine)`, and that is not belt-and-braces.**
+  gsap reads the current computed value to tween *from*. If `:hover` were still setting it to
+  1, the first hover of a visit would already be at 1 before gsap looked — and the one hover
+  people notice most would be the one that did not animate. `.has-engine` lands when gsap does.
+- **`.menu-top` is flex-centred with the mark and the label out of flow.** It was a
+  `64px / 1fr / 64px` grid, which cannot survive the box closing to 54px: the side tracks
+  alone are wider than that, so the dots would be shoved off centre on the way down.
+- **`gsap.set(menu, { xPercent: -50, x: 0 })` runs before any `y` tween, and it is required.**
+  gsap reads transforms from the computed matrix, so `translateX(-50%)` on a 54px pill comes
+  back as `x: -27px`. Tweening `y` without normalising first would bake that in and the bar
+  would sit a half-width off once it expanded.
+- **Hide/show is imperative, off a ref, not React state.** It runs from a scroll handler and a
+  `setState` per qualifying event would re-render the menu while the page is moving. Nothing in
+  the DOM depends on it but a transform.
+- **One capturing `scroll` listener on `window`, and nothing else works.** Every page is its
+  own scroll container, so there is no window scroll to watch and no single element to attach
+  to. Scroll events don't bubble but they *are* dispatched down the capture path, so one
+  listener hears all four without the menu knowing which page is mounted. A changed
+  `event.target` is treated as a page change, not a gesture.
+- **It will not hide under a cursor or over an open panel** (`pinnedRef`), and not within
+  `MENU_HIDE_AFTER` (90px) of the top, where vanishing reads as a glitch rather than as making
+  room. `MENU_SCROLL_DELTA` (7px) is there so the jitter at the end of a flick doesn't flip it.
+- **Hover is mouse-only** (`event.pointerType === 'mouse'`). A tap fires `pointerenter` too,
+  and letting it through would leave a touch user expanded with nothing open. On touch the
+  width is driven by `open` alone.
+- **The toggle is a `<button>`, and it had to become one.** It was a `<div>` with the click
+  handler on the `<nav>` around it, so the only navigation on the site could not be tabbed to
+  at all — and the collapsed pill made that worse, since there is nothing to see but five dots
+  until something focuses it. Fixed with the rest of the focus work; see [Focus](#focus). This
+  bullet used to say "still not keyboard-reachable" long after it was.
+- **The pill is fainter closed than open**, on the same `--menu-open` as everything else:
+  34% of `--menu-line`'s tint at rest, all of it once open, so the fade is in step with the
+  widening because it is the same number. It is a `color-mix` against the variable and not a
+  second hard-coded colour, because `--menu-line` is not one value — the `calm` tier swaps it
+  for a near-opaque dark panel, and an rgba() here would stop following it and leave that tier
+  a bar you cannot see.
+- **`-webkit-backdrop-filter` goes FIRST and the standard property second**, in all five places
+  it appears. Not a style preference: the build collapses the pair and keeps whichever comes
+  last, so with the standard one first **only `-webkit-backdrop-filter` shipped — and Firefox,
+  which supports the standard property and not the prefix, got no blur on any of the menu
+  chrome.** That went unnoticed from whenever the blur was added until 2026-12-02. If either
+  line moves, check the built CSS still contains both.
+- **The `backdrop-filter: blur(7px)` on `.menu-top` re-snapshots every frame of the width
+  tween.** The `calm` tier already strips it. Watch this if the menu ever feels heavy.
 
-### What the failures had in common
+### Three rebuilds, all reverted on 2026-12-02 — read this before proposing a fourth
 
-Both rejected versions asked you to **decode an icon**, and both only ever **covered part of
-the screen**, so there was never a moment where the menu was plainly the thing you were
-looking at. The dots failed for four reasons stacked up — a row of dots reads as an ellipsis
-or a loading indicator; the only thing that said MENU appeared on hover; hover does not exist
-on touch, so every phone visitor got dots and nothing else; and it sat centred at the top,
-which is where a logo lives. **If this one is ever changed, do not go back to an icon and do
-not go back to partial coverage.**
+Yae asked *"what can i change on the navbar in order for users to have it clear that it is a
+menu. as a few werent able to figure it out"*. The discoverability problem was real and four
+things caused it: the `>|<` glyph reads as a mark, not a control; the `MENU` label only appears
+on hover; **there is no hover on a touch screen at all**; and a centred pill at the top of the
+page sits where a logo sits. Three replacements were built and all three were thrown out.
 
-### What it is now
+| | what it was | why it ended |
+| --- | --- | --- |
+| `3ad1075` | a 3×3 grid button in the corner, opening a drawer over the top of the page | *"it looks horrendeus. please dont reuse anything"* |
+| `2118fd7` → `2838c08` | a corner button saying `MENU`, opening a panel over the whole page; then halved timings, index numbers dropped, a photograph per page, and three separate hover treatments | *"bring back the old menu, i dont like the new one"* |
+| the hovers inside it | a misregistered ghost copy; a second flower renderer (`createBloom`) invented for the menu; the real `createGarden` grown on the letters | glitchy, then *"remove it, it was a bad idea"* |
 
-- **A button that says MENU**, top-right, bordered, mono micro-label, 44px of height. It says
-  CLOSE when the panel is open. Nothing to interpret.
-- **A panel over the whole page**, `position: fixed; inset: 0`, `#050505`.
-- **Set in the site's own language, not a menu's.** Page names in Newsreader at display size —
-  the face the ABOUT / PROJECTS / CONTACT titles already use, and these *are* those titles, so
-  it is the same role and not a fifth use; `font-optical-sizing: none` and weight 400 for the
-  same reason `.about-entry-label` has them. One hairline above the foot. Space doing the
-  separating, which is what the about lists proved reads as calm here.
-- **No index numbers.** `01 / 02 / 03 / 04` came off 2026-12-02. Four items do not need
-  numbering, and the column they sat in was 76px of empty gutter in front of each word.
-- **`--theme-color` appears exactly twice**: the current page's index, and on hover. On this
-  site that colour means "this does something", so spending it anywhere else would dilute it.
-- **The current page is marked** with `aria-current="page"`, and visually by wearing the
-  hover at rest — the ghost at 45% and a smaller offset. The index numbers used to carry that
-  job; reusing the hover for it means no new object in a panel whose whole point is that
-  there is almost nothing in it. "You are here" and "this is what you would be reaching for"
-  become the same gesture at two strengths.
-- **The LED bar is gone.** It was decoration in a narrow column and had no place in a clean
-  full-page panel. Don't re-add it without asking.
-- **The theme control is three words, not three swatches.** Coloured rectangles were the least
-  clean thing in the panel, and the only way to find out what they did was to click one. Each
-  name is set in its own colour when active, which keeps everything the swatches were saying
-  and adds the label they never had. Yae offered to have it removed entirely; keeping it as
-  text answers the same complaint without deleting a feature.
+**What this means for a fourth attempt.** The discoverability analysis above still stands — it
+was never what Yae rejected. What he rejected, twice, was replacing this menu's *form*. So a
+fix that keeps the centred pill and the five-dot mark and changes only what the closed state
+says has not been tried yet; everything that started by throwing the pill away has been.
+**Don't start by rebuilding it.** And don't resurrect the photograph panel, the index numbers
+or any of the three hovers: all of them were built, shipped and removed inside one day.
 
-### The preview images
-
-Added 2026-12-02 — *"on hover of each page i want to add a system where a specific img is
-shown at the right side so that the menu isnt too empty"*.
-
-- **`menuPreviews` maps one image per page, and swapping them is that object and nothing
-  else.** It is currently two photographs for four pages — the contact page's, on loan until
-  Yae provides the real set. Nothing in the markup or the CSS counts them or cares that two
-  pages share one.
-- **At rest it shows the current page's image**, not nothing, because a panel showing nothing
-  is the problem this was added to solve. Hover and keyboard focus both override it; leaving
-  the list puts it back.
-- **All four `<img>` elements are rendered and stacked, with opacity picking one.** A single
-  `<img>` with a swapped `src` has to decode on the way in, so the first hover of each page
-  would land on an empty frame. Stacked, they are decoded before the panel has finished
-  opening. Two distinct URLs means two network requests regardless of four elements.
-- **The frame is a fixed 4:3**, not sized to whichever photograph is showing — a box that also
-  resized would make every change a layout shift behind a fade.
-- **`alt=""` and `aria-hidden`**: the four link names beside it already say everything it
-  says, and describing the images would have a screen reader read every page name twice.
-- **Hidden below 900px.** There is no hover on a touch screen to drive it and no width to give
-  it. The images are still fetched, because they are the contact page's.
-
-### The hover — and three dead ends, so nobody tries them again
-
-The page names brighten on hover and the photograph on the right changes. **That is all, and
-it is deliberate.** Three richer hovers were built and all three came out on 2026-12-02:
-
-1. **A misregistered copy of the name in the theme colour**, offset out from behind it. Read
-   well, but it was a device invented for the menu and used nowhere else on the site.
-   Replaced on request.
-2. **`createBloom`** — a single garden rose in the gutter, travelling between rows. *"the
-   garden is very glitchy."* It was a second flower renderer written for the menu, and it is
-   deleted from `garden.js`; **do not write a third.**
-3. **`createGarden` grown around each page's own letters**, the footer's effect per row.
-   Faithful to the site and technically sound — the canvas insets were solved from the
-   garden's own layout maths — and Yae's verdict was *"remove it, it was a bad idea."*
-
-So the preview image carries the hover. **If a fourth is ever proposed, it has to beat an
-image swap that is already doing the job**, and the three above are what has already been
-tried. The names went back to Newsreader with (3); Instrument Serif was only ever forced by
-the canvas drawing them.
-
-### Focus and keyboard (carried over — these were never the problem)
-
-- The toggle is a real `<button>` with `aria-expanded` and `aria-controls`. It was once a
-  `<div>` with the handler on a `<nav>`, so the only navigation on the site could not be
-  tabbed to at all.
-- Escape closes and returns focus to the button.
-- **The scroll-hide uses `opacity`, never `autoAlpha`.** `autoAlpha` adds `visibility: hidden`
-  and takes the button out of the tab order — and the eased scroll routes the arrow keys
-  through its glide, so a keyboard user scrolling down would hide it with no way back.
-  `MENU_HIDDEN_Y` puts it above the viewport so a cursor cannot reach it either way.
-- **`-webkit-backdrop-filter` goes FIRST and the standard property second.** The build
-  collapses the pair and keeps whichever comes last; the other order shipped only the prefix,
-  and Firefox got no blur at all.
+Everything from those three commits is gone from `src/` — the menu here is byte-identical to
+`324cca7`. The only things kept out of that stretch are the boot-gate entry-animation pause
+(documented under [the boot gate](#the-boot-gate)) and the project screen, which are not menu
+work.
 
 ## Performance and device tiers
 
