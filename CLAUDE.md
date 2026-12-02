@@ -930,39 +930,38 @@ shown at the right side so that the menu isnt too empty"*.
 - **Hidden below 900px.** There is no hover on a touch screen to drive it and no width to give
   it. The images are still fetched, because they are the contact page's.
 
-### The hover: one flower
+### The hover: the garden on the letters
 
-*"instead do something with the flowers that was provided to you"* (2026-12-02). It had been a
-misregistered copy of the page name in the theme colour — which read well enough, but it was a
-device invented for the menu and used nowhere else on the site. This is the footer garden's
-own rose instead.
+*"the garden is very glitchy please somewhat make use of it and when user hovers on page the
+letters get wrapped around the flowers"* (2026-12-02). Third hover in a day: a misregistered
+copy of the word, then a separate `createBloom` rose in the gutter — **which is the one he
+called glitchy, and it is gone from `garden.js` entirely.** Don't write another flower; there
+is one, and it is `createGarden`.
 
-- **`createBloom` in `src/garden.js` draws the same `rose` the garden grows on its letters.**
-  Same petal geometry, same spring opening them, same spiral finishing the centre. Nothing in
-  it reimplements a flower — it draws one of those, moves it, and stops. If `rose` changes,
-  this changes with it, which is the point.
-- **One flower, not four.** It sits beside the page you are on and travels to whichever you
-  point at, so moving down the list is a thing travelling rather than four things blinking.
-  That also makes it the hover *and* the you-are-here mark at once — one object doing both, in
-  a panel whose whole point is that there is almost nothing in it.
-- **It lives in the gutter the `01 / 02` index numbers vacated**, which is why there was room.
-- **Creating it and moving it are two separate effects, deliberately.** Moving it must not
-  rebuild it, or every hover would start from a closed bud.
-- **`rowCentre` uses `offsetTop`, not `getBoundingClientRect`.** The rows carry a gsap
-  transform while the panel is opening and a rect would report them mid-flight; `offsetTop` is
-  layout, which the transform does not touch.
-- **`pointer-events: none` on the canvas matters more than it looks.** It sits over the left
-  end of every row, and without it the row beneath the flower could not be hovered — the one
-  row you are most likely reaching for.
-- **The rAF loop runs only while the bloom is opening or travelling.** A flower sitting still
-  costs nothing.
-- **`age` runs at 1.75× the clock.** The bloom reads as finished near 1100ms at its own pace,
-  which is slow for something answering a cursor; scaling age keeps it the same flower rather
-  than retuning the petal timings.
-- **The garden chunk now loads when the menu opens**, not only near the home footer. A visitor
-  who never opens the menu never fetches it.
-- **`.is-current` as a class is gone.** The flower is the visual mark and `aria-current` is the
-  semantic one, so the class styled nothing — the same dead-attribute trap as `.hero-logo`.
+- **It is `createGarden`, the same call the footer runs on JORGE SIMOES**, pointed at a single
+  word. The letters really are the footer's letters and the flowers really are its flowers;
+  nothing is a second implementation of either.
+- **Built on a row's first hover and never before.** Four gardens constructed the moment the
+  menu opens would hitch, and a row nobody visits costs nothing.
+- **Built once and then kept.** `bloom()` is one-shot by design, so a grown row stays grown
+  and the menu fills in as you look around it. `setRunning(false)` on un-hover freezes the
+  last frame rather than clearing it, which is what makes that work.
+- **The DOM text is the fallback and must stay that way.** The canvas only takes the word over
+  once `.is-grown` lands — if the garden chunk never arrives, the menu is plain text. This is
+  the only navigation on the site and it cannot depend on a lazy module to be readable. The
+  canvas sits *before* the name in the DOM so a plain adjacent-sibling selector can hide it,
+  rather than `:has()`.
+- **The names are Instrument Serif now, and that is forced, not a preference.** The garden
+  draws in Instrument Serif; in any other face the word would change typeface as you pointed
+  at it. They were Newsreader. Still four families — the roman is the footer canvas's face and
+  this is that canvas's renderer.
+- **Every inset on `.menu-page-garden` is derived, and the derivation is in the CSS.**
+  `garden.js` lays out at `S = min(H * 0.4, W * 0.86 / unit)` with the baseline at `H * 0.68`.
+  Solving for "same size and same baseline as the DOM text" gives the top and bottom insets;
+  the sides are deliberately generous so the height binds and all four words come out the same
+  size, rather than each being sized by its own length. **Change the font-size, the
+  line-height, or anything in `layout()`, and these have to be solved again.**
+- **`pointer-events: none` on the canvas.** It covers the word, and the word is the link.
 
 ### Focus and keyboard (carried over — these were never the problem)
 

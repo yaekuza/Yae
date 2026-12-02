@@ -307,27 +307,101 @@ const MENU_SCROLL_DELTA = 7
    glitch rather than as making room. */
 const MENU_HIDE_AFTER = 90
 
-/* Where the flower should sit for a given page: the vertical middle of that
-   row, measured against the list. offsetTop and not getBoundingClientRect,
-   because the rows carry a gsap transform while the panel is opening and a
-   rect would report them mid-flight -- offsetTop is layout, which the
-   transform does not touch. */
-function rowCentre(list, page) {
-  const row = list?.querySelector(`[data-page="${page}"]`)
+/* The garden, grown around one page name. It is createGarden -- the same
+   thing the footer runs on JORGE SIMOES -- pointed at a single word, so the
+   letters really are the footer's letters and the flowers really are its
+   flowers. Nothing here is a second implementation of either.
 
-  return row ? row.offsetTop + row.offsetHeight / 2 : 0
+   Built on the first hover of a row and never before, so four of them are
+   not constructed the moment the menu opens and a row nobody visits costs
+   nothing. Built once and then kept: the garden's own bloom() is one-shot by
+   design, so a row that has been grown stays grown, and the menu fills in as
+   you look around it.
+
+   The canvas only takes over the word once it exists. Until then -- and for
+   the whole visit if that chunk never arrives -- the DOM text is what you
+   see, which matters here more than anywhere: this is the only navigation on
+   the site and it cannot depend on a lazy module to be readable. */
+function MenuPageGarden({ active, color, text }) {
+  const canvasRef = useRef(null)
+  const gardenRef = useRef(null)
+  const [grown, setGrown] = useState(false)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+
+    if (!active || !canvas || gardenRef.current) {
+      return undefined
+    }
+
+    let live = true
+
+    import('./garden').then(({ createGarden }) => {
+      if (!live || gardenRef.current) {
+        return
+      }
+
+      const garden = createGarden(canvas, { text })
+      gardenRef.current = garden
+      setGrown(true)
+
+      // The letters are measured on the canvas, so a late webfont swap needs
+      // the word laid out again.
+      document.fonts.ready.then(() => {
+        if (gardenRef.current === garden) {
+          garden.remeasure()
+        }
+      })
+    })
+
+    return () => {
+      live = false
+    }
+  }, [active, text])
+
+  useEffect(() => {
+    if (!grown) {
+      return undefined
+    }
+
+    const garden = gardenRef.current
+
+    garden?.setColor(color)
+
+    if (active) {
+      garden?.setRunning(true)
+      garden?.bloom()
+    } else {
+      garden?.setRunning(false)
+    }
+
+    return () => garden?.setRunning(false)
+  }, [active, color, grown])
+
+  // Only on unmount. Everywhere else the garden is deliberately kept.
+  useEffect(
+    () => () => {
+      gardenRef.current?.destroy()
+      gardenRef.current = null
+    },
+    [],
+  )
+
+  return (
+    <canvas
+      className={`menu-page-garden ${grown ? 'is-grown' : ''}`}
+      ref={canvasRef}
+      aria-hidden="true"
+    />
+  )
 }
 
 function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange, onThemeSelect }) {
   const [open, setOpen] = useState(false)
   const [hoveredPage, setHoveredPage] = useState(null)
-  const [bloomReady, setBloomReady] = useState(false)
   const [engine, setEngine] = useState(null)
   const buttonRef = useRef(null)
   const overlayRef = useRef(null)
-  const listRef = useRef(null)
-  const bloomCanvasRef = useRef(null)
-  const bloomRef = useRef(null)
   const motion = useMotionTier()
 
   const openRef = useRef(false)
@@ -474,56 +548,6 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
     }
   }, [engine, motion, open])
 
-  /* The hover, and the only mark of where you are: one flower in the gutter
-     the index numbers used to occupy, growing beside the page you are on and
-     travelling to whichever you point at.
-
-     It is the same rose the footer garden grows on its letters -- see
-     createBloom. The hover before this was a misregistered copy of the word,
-     which was a device invented for the menu and used nowhere else; this is
-     the site's own artwork doing the job. One flower rather than four means
-     moving between rows is a thing travelling, not four things blinking.
-
-     Loaded with the garden chunk, on open rather than on mount, so a visitor
-     who never opens the menu never fetches it. */
-  useEffect(() => {
-    const canvas = bloomCanvasRef.current
-
-    if (!open || !canvas) {
-      return undefined
-    }
-
-    let live = true
-
-    import('./garden').then(({ createBloom }) => {
-      if (!live) {
-        return
-      }
-
-      bloomRef.current = createBloom(canvas, { instant: motion === 'still' })
-      setBloomReady(true)
-    })
-
-    return () => {
-      live = false
-      bloomRef.current?.destroy()
-      bloomRef.current = null
-      setBloomReady(false)
-    }
-  }, [motion, open])
-
-  /* Separate from creating it, and that is the whole design: moving the
-     flower must not rebuild it, or hovering down the list would be four
-     flowers each starting from a closed bud instead of one travelling. */
-  useEffect(() => {
-    if (!bloomReady) {
-      return
-    }
-
-    bloomRef.current?.setColor(themeColor)
-    bloomRef.current?.moveTo(rowCentre(listRef.current, previewPage))
-  }, [bloomReady, previewPage, themeColor])
-
   /* Hide on the way down, show on the way up, driven imperatively rather than
      through state: this runs off a scroll handler and a setState per
      qualifying event would re-render the menu while the page is moving.
@@ -666,23 +690,10 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
         inert={!open}
       >
         <nav className="menu-panel" aria-label="Primary navigation">
-          {/* A wrapper, because the canvas cannot be a child of the <ul> --
-              a list may only contain list items, and the flower has to share
-              a positioned box with the rows for offsetTop to mean the same
-              thing to both. */}
-          <div
-            className="menu-pages"
-            ref={listRef}
-            onPointerLeave={() => setHoveredPage(null)}
-          >
-            {/* In the gutter the index numbers used to fill. aria-hidden
-                because it says nothing a screen reader has not already been
-                told by aria-current. */}
-            <canvas className="menu-bloom" ref={bloomCanvasRef} aria-hidden="true" />
-
+          <div className="menu-pages" onPointerLeave={() => setHoveredPage(null)}>
             <ul className="menu-pages-list">
               {pages.map((page) => (
-                <li className="menu-page" key={page} data-menu-row="" data-page={page}>
+                <li className="menu-page" key={page} data-menu-row="">
                   <a
                     className="menu-page-link"
                     href={page === 'home' ? '#' : `#${page}`}
@@ -691,6 +702,15 @@ function PortfolioMenu({ activeThemeName, currentView, onNavigate, onOpenChange,
                     onFocus={() => setHoveredPage(page)}
                     onPointerEnter={() => setHoveredPage(page)}
                   >
+                    {/* Before the name in the DOM so a plain adjacent
+                        sibling selector can hide it -- no :has() needed for
+                        the one thing on the site that must never fail to
+                        render. */}
+                    <MenuPageGarden
+                      active={page === previewPage}
+                      color={themeColor}
+                      text={page.toUpperCase()}
+                    />
                     <span className="menu-page-name">{page}</span>
                   </a>
                 </li>
